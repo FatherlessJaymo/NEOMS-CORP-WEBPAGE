@@ -11,6 +11,12 @@
             "</div>" +
             '<div class="poke-controls">' +
             '<input type="text" id="Poke-Search" class="poke-search" placeholder="NAME OR DEX #" autocomplete="off" spellcheck="false" />' +
+            '<select id="Poke-Gen" class="poke-gen" title="Generation">' +
+            '<option value="0">ALL GENS</option>' +
+            ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"].map(function (n, i) {
+                return '<option value="' + (i + 1) + '">GEN ' + n + "</option>";
+            }).join("") +
+            "</select>" +
             '<label class="poke-toggle"><input type="checkbox" id="Poke-Shiny" /> ✦ SHINY</label>' +
             '<label class="poke-toggle"><input type="checkbox" id="Poke-Back" /> BACK</label>' +
             "</div>" +

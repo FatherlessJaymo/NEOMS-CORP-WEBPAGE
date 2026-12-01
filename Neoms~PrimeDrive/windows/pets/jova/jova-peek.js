@@ -65,7 +65,7 @@
 
     function schedule(range) {
         setTimeout(function () {
-            if (!document.hidden) peek();
+            if (!document.hidden && (typeof petOn !== "function" || petOn("jova.peek"))) peek();
             schedule(DELAY);
         }, rand(range[0], range[1]) * 1000);
     }

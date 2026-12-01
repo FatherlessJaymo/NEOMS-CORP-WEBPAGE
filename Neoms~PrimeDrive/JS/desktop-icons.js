@@ -16,6 +16,7 @@ var ICONS = [
   { id: "gallery", label: "Art\nGallery", img: FOLDER_IMG },
   { id: "etc", label: "Etc", img: ETC_IMG },
   { id: "friendcodes", label: "Game\nCodes", img: FOLDER_IMG },
+  { id: "pets", label: "Pets", img: FOLDER_IMG },
   {
     id: "database",
     label: "Neoms~\nDatabase",

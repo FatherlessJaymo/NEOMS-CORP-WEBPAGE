@@ -9,15 +9,30 @@ var ANIM_DIR = "https://assets.pokestats.gg/pokeapi/v1/pokemon/versions/generati
 var STATIC_DIR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
 var GRID_MAX = 150; /* sprites shown at once — search to narrow down */
 var POKE_STICKER_W = 96;
+var GENS = [ /* last national dex # of each gen */
+  { n: "I",    region: "KANTO",  last: 151 },
+  { n: "II",   region: "JOHTO",  last: 251 },
+  { n: "III",  region: "HOENN",  last: 386 },
+  { n: "IV",   region: "SINNOH", last: 493 },
+  { n: "V",    region: "UNOVA",  last: 649 },
+  { n: "VI",   region: "KALOS",  last: 721 },
+  { n: "VII",  region: "ALOLA",  last: 809 },
+  { n: "VIII", region: "GALAR",  last: 905 },
+  { n: "IX",   region: "PALDEA", last: 1025 }
+];
 var board = null;
 var pokedex = null;
+var trayReady = false;
 
 function initStickerTray() {
+  if (trayReady) return;
+  trayReady = true;
   board = document.getElementById("Sticker-Board");
   var clearBtn = document.getElementById("sticker-clear-btn");
   var search   = document.getElementById("Poke-Search");
   var shiny    = document.getElementById("Poke-Shiny");
   var back     = document.getElementById("Poke-Back");
+  var gen      = document.getElementById("Poke-Gen");
 
   if (clearBtn) clearBtn.addEventListener("click", function () {
     board.querySelectorAll(".Sticker").forEach(function (s) { s.remove(); });
@@ -26,10 +41,13 @@ function initStickerTray() {
   if (search) search.addEventListener("input", renderPokeGrid);
   if (shiny) shiny.addEventListener("change", renderPokeGrid);
   if (back) back.addEventListener("change", renderPokeGrid);
+  if (gen) gen.addEventListener("change", function () {
+    renderPokeGrid();
+    document.getElementById("Sticker-Tray").scrollTop = 0;
+  });
 
   loadPokedex(renderPokeGrid);
-  loadBoard();
-  maybeEasterEgg();
+  updateStickerCount();
 }
 
 function loadPokedex(done) {
@@ -71,21 +89,43 @@ function renderPokeGrid() {
   var q       = (document.getElementById("Poke-Search").value || "").trim().toLowerCase().replace(/^#/, "");
   var isShiny = document.getElementById("Poke-Shiny").checked;
   var isBack  = document.getElementById("Poke-Back").checked;
+  var genSel  = document.getElementById("Poke-Gen");
+  var onlyGen = genSel ? parseInt(genSel.value, 10) : 0;
 
   var matches = pokedex.filter(function (p) {
+    if (onlyGen && genOf(p.id) !== onlyGen) return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(p.id).indexOf(q) === 0;
     return p.name.indexOf(q) !== -1;
   });
 
+  var limit = onlyGen ? matches.length : GRID_MAX;
+  var lastGen = 0;
   tray.innerHTML = "";
-  matches.slice(0, GRID_MAX).forEach(function (p) { tray.appendChild(pokeTile(p, isShiny, isBack)); });
+  matches.slice(0, limit).forEach(function (p) {
+    var g = genOf(p.id);
+    if (g !== lastGen) { tray.appendChild(genHeader(g)); lastGen = g; }
+    tray.appendChild(pokeTile(p, isShiny, isBack));
+  });
 
   if (status) {
     status.textContent = !matches.length ? "No Pokémon found."
-      : matches.length > GRID_MAX ? "Showing " + GRID_MAX + " of " + matches.length + " — search to narrow. Click to spawn."
+      : matches.length > limit ? "Showing " + limit + " of " + matches.length + " — pick a gen or search to narrow. Click to spawn."
       : "Click to spawn. Drag anywhere. Hover × to remove.";
   }
+}
+
+function genOf(id) {
+  for (var i = 0; i < GENS.length; i++) if (id <= GENS[i].last) return i + 1;
+  return GENS.length + 1; /* newer than the table */
+}
+
+function genHeader(g) {
+  var info = GENS[g - 1];
+  var h = document.createElement("div");
+  h.className = "poke-gen-head";
+  h.textContent = info ? "GEN " + info.n + " · " + info.region : "NEW";
+  return h;
 }
 
 function pokeTile(p, isShiny, isBack) {
@@ -179,3 +219,10 @@ function maybeEasterEgg() {
     if (d.length === 0) spawnSticker("Neoms~Universal-Fonts+Images/Stickers/Metal-Sonk.jpg", 70, 55, 110);
   } catch (e) {}
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  board = document.getElementById("Sticker-Board");
+  if (!board) return;
+  loadBoard();
+  maybeEasterEgg();
+});

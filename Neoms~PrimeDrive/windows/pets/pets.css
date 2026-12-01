@@ -1,0 +1,62 @@
+/* ============================================================
+   PETS — STYLES
+============================================================ */
+.pets-card {
+  background: rgba(0, 10, 30, 0.5);
+  border: 1px solid #1a4a8a;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.pets-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #1a4a8a;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--accent-hi);
+}
+
+.pets-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.pets-btn {
+  font-family: "Press Start 2P", monospace;
+  font-size: 6px;
+  letter-spacing: 1px;
+  padding: 5px 7px;
+  background: rgba(0, 10, 30, 0.6);
+  color: #9ac8f6;
+  border: 1px solid #1a4a8a;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.pets-btn:hover {
+  border-color: var(--accent-hi);
+  color: var(--accent-hi);
+}
+
+.pets-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 7px;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  color: #c0d8f0;
+  cursor: pointer;
+}
+.pets-row input {
+  accent-color: #006dff;
+  cursor: pointer;
+  flex-shrink: 0;
+}

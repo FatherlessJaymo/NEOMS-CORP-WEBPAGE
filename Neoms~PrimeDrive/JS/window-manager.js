@@ -22,7 +22,8 @@ var WIN_DEFS = {
     gallery: { title: "ART GALLERY", w: 560, h: 500, icon: "gallery", iconImg: FOLDER_IMG },
     etc: { title: "ETC / OTHER SITES", w: 440, h: 360, icon: "etc", iconImg: ETC_IMG },
     wallpaper: { title: "WALLPAPER SETTINGS", w: 360, h: 280, icon: "wallpaper", iconImg: FOLDER_IMG },
-    friendcodes: { title: "GAME CODES", w: 480, h: 480, icon: "friendcodes", iconImg: FOLDER_IMG }
+    friendcodes: { title: "GAME CODES", w: 480, h: 480, icon: "friendcodes", iconImg: FOLDER_IMG },
+    pets: { title: "PETS", w: 380, h: 420, icon: "pets", iconImg: FOLDER_IMG }
 };
 
 /* ---- Icon image lookup ---- */
@@ -37,7 +38,8 @@ var WIN_ICONS = {
     gallery: FOLDER_IMG,
     etc: ETC_IMG,
     wallpaper: FOLDER_IMG,
-    friendcodes: FOLDER_IMG
+    friendcodes: FOLDER_IMG,
+    pets: FOLDER_IMG
 };
 
 function iconImg(id) {
@@ -394,6 +396,9 @@ function buildContent(id) {
         case "friendcodes":
             fn = window.buildFriendCodes;
             break;
+        case "pets":
+            fn = window.buildPets;
+            break;
     }
     if (typeof fn === "function") return fn();
     return (
@@ -683,7 +688,7 @@ function wireSnapButton(id, btn) {
 /* ============================================================
    AUTO-OPEN ON STARTUP
 ============================================================ */
-var STARTUP_WINS = ["prime", "guestbook", "core"];
+var STARTUP_WINS = ["prime"];
 var STARTUP_WINS_MOBILE = [];
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -694,6 +699,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
         STARTUP_WINS.forEach(openWin);
-        tileWins(STARTUP_WINS);
+        if (STARTUP_WINS.length > 1) {
+            tileWins(STARTUP_WINS);
+        } else {
+            var w = wins[STARTUP_WINS[0]];
+            if (w) setWinRect(STARTUP_WINS[0], iconsRight() + TILE_GAP, TOP_BAR_H + TILE_GAP, w.el.offsetWidth, w.el.offsetHeight);
+        }
     }, 200);
 });

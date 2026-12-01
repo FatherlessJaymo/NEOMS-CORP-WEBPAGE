@@ -25,6 +25,17 @@
 }
 .poke-search:focus { border-color: #a8c8e8; box-shadow: 0 0 8px rgba(0,109,255,.4); }
 .poke-search::placeholder { color: #354a5f; }
+.poke-gen {
+  padding: 5px 6px; font-family: "Press Start 2P", monospace; font-size: 7px; letter-spacing: 1px;
+  color: #c0d8f0; background: rgba(0,10,30,.7); border: 1px solid #1a4a8a; border-radius: 4px; outline: none; cursor: pointer;
+}
+.poke-gen:focus { border-color: #a8c8e8; }
+.poke-gen-head {
+  flex-basis: 100%; margin-top: 6px; padding: 4px 2px 5px;
+  font-size: 7px; letter-spacing: 2px; color: var(--accent-hi);
+  border-bottom: 1px solid #1a4a8a;
+}
+.poke-gen-head:first-child { margin-top: 0; }
 .poke-toggle { display:flex; align-items:center; gap:4px; font-size:7px; letter-spacing:1px; color:#a8c8e8; cursor:pointer; }
 .poke-toggle input { accent-color: #006dff; cursor: pointer; }
 .poke-hint { font-size:7px; line-height:1.6; letter-spacing:1px; color:var(--text-dim); padding:8px 14px 0; }
