@@ -1,21 +1,5 @@
 /* ============================================================
    CORE DIRECTIVE — DATA
-   Desktop icon guide entries.
-
-   Each entry has:
-     id       — window id (matches WIN_DEFS / WIN_ICONS).
-                Resolved via window.iconImg() at render time so
-                whatever image the desktop uses is what shows
-                in the guide.
-     name     — display name in the guide row
-     desc     — what this window does
-     category — Apps | Tools | Social | System
-                (used by the filter chips at the top)
-     icon     — OPTIONAL explicit image path (overrides id lookup).
-                Use for entries that don't have a window-id (e.g.
-                the Neoms~Database tab launcher).
-
-   Add a new desktop icon → add an entry here.
 ============================================================ */
 var NEOMS_CORE_GUIDE = [
   {
@@ -50,7 +34,7 @@ var NEOMS_CORE_GUIDE = [
     id: "sticker",
     name: "Sticker HQ",
     category: "Apps",
-    desc: "Click a sticker in the tray to spawn it on the desktop. Drag stickers anywhere; positions persist across visits. Hover a sticker to remove it."
+    desc: "Pokemon sprite picker. Search any Pokemon by name or Dex number, toggle shiny or back sprites, and click one to drop it on the desktop. Drag stickers anywhere; positions persist across visits. Hover a sticker to remove it."
   },
 
   {
@@ -95,8 +79,6 @@ var NEOMS_CORE_GUIDE = [
     desc: 'Right-click the desktop and choose "Change Wallpaper" to swap the background. (Sonic CD / Neo Metal currently available.)'
   },
 
-  /* The Neoms~Database row uses an explicit icon since it isn't a
-       proper window — double-click on the desktop opens it in a new tab. */
   {
     id: "database",
     name: "Neoms~Database",

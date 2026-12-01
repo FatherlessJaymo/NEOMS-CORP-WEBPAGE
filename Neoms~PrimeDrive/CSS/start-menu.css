@@ -1,8 +1,8 @@
-/* ============================================================
-   START MENU & CONTEXT MENU
-============================================================ */
 
-/* Right-click context menu */
+
+
+
+
 #ctx-menu {
   position: fixed;
   z-index: 99999;
@@ -33,7 +33,7 @@
   background: #1a3a6a;
 }
 
-/* Start menu */
+
 #start-menu {
   position: fixed;
   bottom: var(--taskbar-h);
@@ -66,14 +66,14 @@
   gap: 8px;
 }
 
-/* Two-column layout: .start-user (left) + .start-apps (right) */
+
 .start-body {
   display: flex;
   flex-direction: row;
   min-height: 320px;
 }
 
-/* Left — user panel */
+
 .start-user {
   width: 170px;
   flex-shrink: 0;
@@ -143,7 +143,7 @@
   white-space: nowrap;
 }
 
-/* Right — apps list (vertical stack) */
+
 .start-apps {
   flex: 1;
   display: flex;
@@ -162,7 +162,7 @@
   flex-shrink: 0;
 }
 
-/* Each menu item: one full-width row, icon left of label */
+
 .start-item {
   display: flex;
   flex-direction: row;
@@ -183,7 +183,7 @@
   color: #a8c8e8;
 }
 
-/* Phones: full-width menu, narrower user panel, taller rows for fingers */
+
 @media (max-width: 700px) {
   #start-menu {
     width: 100%;
@@ -203,7 +203,7 @@
   }
 }
 
-/* Icon sizing — applies to both <span> and <img> variants */
+
 .start-item-icon,
 .start-item img.start-item-icon {
   width: 16px;

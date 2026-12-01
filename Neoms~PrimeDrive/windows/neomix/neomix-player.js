@@ -1,26 +1,5 @@
 /* ============================================================
    NEOMIX PLAYER
-   Loads the YouTube IFrame API once and auto-starts playback.
-   Also wires the taskbar mini-player controls.
-   No longer requires opening the NeoMix window first.
-
-   ICONS:
-   Uses uploaded images from /Neoms~Universal-Fonts+Images/icons/Neomix/
-   for play.png, pause.png, prev.png, next.png, shuffle.png.
-   Play button swaps src between play.png and pause.png on state change.
-
-   VIDEO TOGGLE:
-   The YT iframe lives inside a hidden off-screen <div id="neomix-yt-hidden">
-   so playback survives the window being closed. When Video is toggled on,
-   we physically move that iframe into the on-screen <div id="neomix-yt-target">.
-
-   STUDIO DECK ADDITIONS (used by the new builder):
-     - Playlist queue list rendered into #neomix-rail-list with
-       click-to-jump (neomixRenderQueue, called on load + state change).
-       Names come from two hardcoded sources — see NEOMIX_QUEUE_NAMES
-       and NEOMIX_QUEUE_NAMES_BY_ID below.
-     - Rail collapse toggle on #neomix-rail-toggle.
-   Both no-op gracefully if the new elements aren't present.
 ============================================================ */
 var NEOMIX_ICON_PATH = "Neoms~Universal-Fonts+Images/Icons/Neomix/";
 
@@ -31,38 +10,48 @@ var NEOMIX_PLAYLISTS = {
   "NeoMsMix-Rewrite": "PLV-phDrTzbSWafn5ZpEx77GgO5adfZgRf"
 };
 
-/* ============================================================
-   QUEUE NAMES — hardcoded track names. TWO sources, looked up
-   in this order:
-
-   1. NEOMIX_QUEUE_NAMES_BY_ID — keyed by YouTube video ID.
-      Wins over everything else. Useful when:
-        - The same song appears in multiple playlists and you
-          want one source of truth for its name.
-        - You want names to stay correct even if you reorder
-          the YouTube playlist.
-      You can find a video's ID in its YouTube URL:
-      https://www.youtube.com/watch?v=dQw4w9WgXcQ  ->  "dQw4w9WgXcQ"
-
-   2. NEOMIX_QUEUE_NAMES[playlistKey][index] — per-playlist
-      ordered arrays. Easier for bulk-filling because you don't
-      need to look up IDs, but the array order MUST match the
-      YouTube playlist order.
-
-   3. Falls back to "Track NN" if neither is filled in.
-============================================================ */
-
 /* By-ID lookup. Highest priority. */
 var NEOMIX_QUEUE_NAMES_BY_ID = {
-  // "dQw4w9WgXcQ": "Never Gonna Give You Up",
-  // "yourVideoId": "Your Song Name",
+  /* NeoMsMix-Main */
+  "iQ6CMErt3p8": "Green Hills",
+  "W70JIVkhMP0": "Angel Island",
+  "SPNkwlMq8uQ": "Path Chooser",
+  "ziTN-VI_tEk": "Metallic Madness \"P\" Mix",
+  "Z8xmH3KvAlE": "Metallic Madness \"B\" Mix",
+  "9JJacGpS3kE": "Dead or Alive (Remake)",
+
+  /* SinisterMinds */
+  "fsmOSNoCluk": "Lord X - Welcome Home",
+  "2SwjYXVA-bs": "Lord X - I Miss The Quiet",
+  "C55x91kfpO0": "Lord X - You Must Answer",
+  "T1UmfI7yo6k": "Lord X ft. Majin - Minds",
+  "MGZwAMbrPow": "Lord X - Big Misser",
+  "uVrQ_5ySse8": "Lord X ft. Bendo - I Did That",
+  "iNiU6ObaOjg": "Lord X ft. Redglove - Meatshow",
+  "TpAK7ESNgtA": "Lord X ft. Miss Halloween - Beauty",
+  "RF0dG9OWUgc": "Lord X - Scars",
+  "e7Xtb9M5WhA": "Lord X - The Fire Rises",
+  "9qtrMpyRWpM": "Majin ft. Boundless A. Games - Sinister",
+  "u23qTvV0KV8": "Lord X ft. Español - Feel That Dread?",
+  "ytFANKi2Y54": "2011X - RUNAWAY",
+  "NOKM37j9Ut8": "Lord X ft. Redglove, Deutsch - Red-Handed",
+  "7uVckZRf2RE": "Lord X - One Last Ask",
+  "gJMtNR-ke0I": "Lord X - Don't Come Back.",
+
+  /* NeoMsMix-Rewrite */
+  "xqaLMilTmw4": "Thriller Gen Encore - Revisualized",
+  "udYI7udeoMg": "Pareidolia",
+  "OLldgqBmAtc": "Satanic Panic",
+  "P_6CgWybgzc": "Path Chooser Reprise",
+  "8-QUdfUDfEU": "Thriller Gen (Instrumental)",
+  "8ZK56BL2Fus": "Trinity Encore (Instrumental)",
+  "9wDadvu2uPg": "Trinity (Instrumental)"
 };
 
-/* By-playlist ordered lookup. Index must match YouTube playlist order. */
+
 var NEOMIX_QUEUE_NAMES = {
   "NeoMsMix-Main": [
-    // "Track 1 Name",
-    // "Track 2 Name",
+  
   ],
   SinisterMinds: [
     //
@@ -85,7 +74,8 @@ var neomixIsVideoOn = false;
 var neomixIsShuffleOn = false;
 var neomixCurrentPl = "NeoMsMix-Main";
 var neomixStatusInterval = null;
-var neomixLastPlIdx = -1; /* tracks playlist index for queue re-render */
+var neomixLastPlIdx = -1;
+var neomixLastVid = null;
 
 /* ---- helpers ---- */
 function neomixFmtTime(s) {
@@ -95,10 +85,7 @@ function neomixFmtTime(s) {
   return m + ":" + (sec < 10 ? "0" : "") + sec;
 }
 
-/* ---- Learned queue names ----
-   YouTube only tells us the title of the track that is loaded, so
-   each title is remembered (per browser) by video ID the first time
-   it plays. The queue then shows real names instead of "Track NN". */
+/* ---- Learned queue names ---- */
 var NEOMIX_LEARNED_KEY = "neomix_learned_titles_v1";
 var neomixLearned = (function () {
   try {
@@ -116,14 +103,23 @@ function neomixLearnTitle(videoId, title) {
   neomixRenderQueue();
 }
 
+function neomixNowPlaying() {
+  if (!neomixYtPlayer || !neomixYtPlayer.getVideoData) return null;
+  var pl = neomixYtPlayer.getPlaylist && neomixYtPlayer.getPlaylist();
+  var idx = neomixYtPlayer.getPlaylistIndex ? neomixYtPlayer.getPlaylistIndex() : -1;
+  var data = neomixYtPlayer.getVideoData() || {};
+  var id = pl && pl[idx] ? pl[idx] : data.video_id;
+  var ytTitle = data.video_id === id ? data.title : "";
+  var name = neomixQueueName(neomixCurrentPl, idx, id) || ytTitle || (id ? "Track " + (idx + 1) : "");
+  return { id: id, name: name, ytTitle: ytTitle };
+}
+
 function neomixUpdateSong() {
-  if (!neomixYtPlayer || !neomixYtPlayer.getVideoData) return;
-  var data = neomixYtPlayer.getVideoData();
+  var now = neomixNowPlaying();
+  if (!now) return;
   var nameEl = document.getElementById("neomix-song-name");
   if (!nameEl) return;
-  var title = (data && data.title) || "";
-  var author = (data && data.author) || "";
-  var full = title ? title + (author ? " \u2014 " + author : "") : "READY";
+  var full = now.name || "READY";
 
   var textEl = nameEl.querySelector(".nm-title-text");
   if (!textEl) {
@@ -133,16 +129,14 @@ function neomixUpdateSong() {
   textEl.textContent = full;
   nameEl.title = full;
 
-  /* Long titles: ellipsis, slide on hover. Distance = hidden overflow. */
   var shift = textEl.scrollWidth - textEl.clientWidth;
   nameEl.classList.toggle("overflows", shift > 0);
   nameEl.style.setProperty("--nm-shift", shift + "px");
   nameEl.style.setProperty("--nm-shift-time", Math.max(1.5, shift / 40) + "s");
 
-  if (data && data.video_id && title) neomixLearnTitle(data.video_id, title);
+  if (now.id && now.ytTitle) neomixLearnTitle(now.id, now.ytTitle);
 }
 
-/* Swap the <img> inside a play/pause button */
 function neomixSetPlayImg(btn, playing) {
   if (!btn) return;
   var img = btn.querySelector("img");
@@ -151,33 +145,20 @@ function neomixSetPlayImg(btn, playing) {
   img.alt = playing ? "Pause" : "Play";
 }
 
-/* Look up a hardcoded queue name. Priority order:
-     1. NEOMIX_QUEUE_NAMES_BY_ID[videoId]
-     2. NEOMIX_QUEUE_NAMES[playlistKey][idx]
-     3. "" (caller falls back to "Track NN")
-   videoId may be undefined/empty — only the playlist-array
-   path will be tried in that case. */
 function neomixQueueName(playlistKey, idx, videoId) {
-  /* 1. Video-ID override */
   if (videoId && NEOMIX_QUEUE_NAMES_BY_ID[videoId]) {
     return NEOMIX_QUEUE_NAMES_BY_ID[videoId];
   }
-  /* 2. Per-playlist array */
   var arr = NEOMIX_QUEUE_NAMES[playlistKey];
   if (arr && arr.length) {
     var name = arr[idx];
     if (typeof name === "string" && name) return name;
   }
-  /* 3. Title learned from an earlier play in this browser */
   if (videoId && neomixLearned[videoId]) return neomixLearned[videoId];
   return "";
 }
 
-/* ---- STUDIO DECK: render the playlist queue into #neomix-rail-list ----
-   Names come from NEOMIX_QUEUE_NAMES_BY_ID first, then NEOMIX_QUEUE_NAMES,
-   with a "Track NN" fallback for entries that aren't filled in.
-   Each row is clickable and jumps to that track via playVideoAt.
-   No-op if #neomix-rail-list isn't in the DOM. */
+/* ---- STUDIO DECK: render the playlist queue into #neomix-rail-list ---- */
 function neomixRenderQueue() {
   var list = document.getElementById("neomix-rail-list");
   if (!list || !neomixYtPlayer || !neomixYtPlayer.getPlaylist) return;
@@ -190,12 +171,8 @@ function neomixRenderQueue() {
   for (var i = 0; i < pl.length; i++) {
     var active = i === idx;
     var num = active ? "\u25B6" : (i + 1 < 10 ? "0" : "") + (i + 1);
-    /* getPlaylist() returns an array of video IDs (strings) — use the
-       ID for the by-ID lookup, fall back to playlist-array, fall back
-       to "Track NN". */
     var videoId = pl[i];
     var name = neomixQueueName(neomixCurrentPl, i, videoId) || "Track " + (i + 1);
-    if (name.length > 32) name = name.slice(0, 32) + "\u2026";
     html +=
       '<div class="rail-track' +
       (active ? " active" : "") +
@@ -212,7 +189,6 @@ function neomixRenderQueue() {
   }
   list.innerHTML = html;
 
-  /* Wire click-to-jump on each row */
   var rows = list.querySelectorAll(".rail-track");
   for (var j = 0; j < rows.length; j++) {
     rows[j].addEventListener("click", function () {
@@ -224,7 +200,6 @@ function neomixRenderQueue() {
   }
 }
 
-/* Paint the filled part of a range slider (CSS reads --pct) */
 function neomixSetFill(range) {
   if (!range) return;
   var min = parseFloat(range.min) || 0;
@@ -233,7 +208,6 @@ function neomixSetFill(range) {
   range.style.setProperty("--pct", Math.max(0, Math.min(100, pct)).toFixed(1) + "%");
 }
 
-/* Tiny escaper used by the queue renderer */
 function neomixEsc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -283,21 +257,20 @@ function neomixUpdateStatus() {
                 ? "Cued"
                 : "Standby";
   if (subEl) {
-    /* Times live beside the seek bar — the sub line is status + position */
     subEl.textContent = ss + (pl ? " · " + (idx + 1) + "/" + pl.length : "");
     subEl.className = state === 2 ? "neomix-blink" : "";
   }
   var playerEl = document.getElementById("neomix-player");
   if (playerEl) playerEl.classList.toggle("paused", state !== 1);
 
-  /* Play button: swap the <img> src */
   if (play) neomixSetPlayImg(play, state === 1);
 
-  /* Studio Deck: re-render queue when the active track changes
-     (keeps the "▶" indicator in the rail synced with playback) */
-  if (idx !== neomixLastPlIdx) {
+  var vid = pl && pl[idx];
+  if (idx !== neomixLastPlIdx || vid !== neomixLastVid) {
     neomixLastPlIdx = idx;
+    neomixLastVid = vid;
     neomixRenderQueue();
+    neomixUpdateSong();
   }
 }
 
@@ -308,9 +281,8 @@ function neomixLoadPlaylist(key) {
   neomixYtPlayer.loadPlaylist({ list: NEOMIX_PLAYLISTS[key], listType: "playlist" });
   if (neomixIsShuffleOn) neomixYtPlayer.setShuffle(true);
 
-  /* Reset queue index tracking so the queue re-renders after the
-     new playlist loads — and so the names update for the new playlist. */
   neomixLastPlIdx = -1;
+  neomixLastVid = null;
 }
 
 /* ---- VIDEO TOGGLE: move the iframe between hidden and visible containers ---- */
@@ -331,8 +303,6 @@ function neomixApplyVideoMode() {
   } else if (hiddenHost) {
     if (iframe.parentElement !== hiddenHost) hiddenHost.appendChild(iframe);
     iframe.style.cssText = "width:1px;height:1px;border:0;display:block;";
-    /* In the Studio Deck layout we DON'T hide #neomix-display — we let
-       the .neomix-display-fallback message show through instead. */
   }
 }
 
@@ -372,9 +342,6 @@ window.onYouTubeIframeAPIReady = function () {
         clearInterval(neomixStatusInterval);
         neomixStatusInterval = setInterval(neomixUpdateStatus, 500);
 
-        /* Studio Deck: when a playlist first loads (state 5 = cued or
-           state 1 = playing) and we have tracks but no queue rendered,
-           force a render. */
         if (e.data === 1 || e.data === 5) {
           var list = document.getElementById("neomix-rail-list");
           if (list && !list.querySelector(".rail-track")) neomixRenderQueue();
@@ -495,15 +462,11 @@ function initNeomixInWin() {
         neomixLoadPlaylist(this.value);
       });
 
-    /* Studio Deck: rail toggle. Wide window → collapse/expand the column.
-       Narrow window (< 560px, rail is already a strip) → open/close it
-       as a drawer over the stage. Width matches the CSS @container rule. */
     if (railToggle && playerEl) {
       railToggle.addEventListener("click", function () {
         if (playerEl.offsetWidth < 560) playerEl.classList.toggle("rail-expanded");
         else playerEl.classList.toggle("rail-collapsed");
       });
-      /* Picking a track from the drawer closes it */
       var railList = document.getElementById("neomix-rail-list");
       if (railList)
         railList.addEventListener("click", function (e) {
@@ -511,11 +474,8 @@ function initNeomixInWin() {
         });
     }
 
-    /* Sync the playlist dropdown to the currently-loaded playlist
-       (so reopening the window doesn't show a stale selection) */
     if (plSel && neomixCurrentPl) plSel.value = neomixCurrentPl;
 
-    /* Reflect current state in freshly-opened buttons */
     if (vidBtn) vidBtn.setAttribute("state", neomixIsVideoOn ? "on" : "off");
     if (shufBtn) shufBtn.setAttribute("state", neomixIsShuffleOn ? "on" : "off");
 
@@ -524,7 +484,6 @@ function initNeomixInWin() {
     neomixUpdateSong();
     neomixUpdateStatus();
 
-    /* Studio Deck: render the queue if a playlist is already loaded */
     neomixRenderQueue();
   }, 300);
 }
@@ -540,7 +499,6 @@ function initNeomixTaskbar() {
   var tbSub = document.getElementById("tb-neomix-sub");
   var tbSeeking = false;
 
-  /* Replace glyph contents of taskbar buttons with <img> if they're still arrows */
   function installImg(btn, file, alt) {
     if (!btn) return;
     btn.innerHTML =
@@ -591,7 +549,6 @@ function initNeomixTaskbar() {
   setInterval(function () {
     if (!neomixYtPlayer || !neomixYtPlayer.getPlayerState) return;
     var state = neomixYtPlayer.getPlayerState();
-    /* Taskbar play/pause: swap <img> src */
     neomixSetPlayImg(tbPlay, state === 1);
     var dur = neomixYtPlayer.getDuration() || 0;
     var cur = neomixYtPlayer.getCurrentTime() || 0;
@@ -604,9 +561,9 @@ function initNeomixTaskbar() {
       tbVol.value = neomixYtPlayer.getVolume();
       neomixSetFill(tbVol);
     }
-    var data = neomixYtPlayer.getVideoData && neomixYtPlayer.getVideoData();
-    if (tbTitle && data && data.title)
-      tbTitle.textContent = data.title.length > 28 ? data.title.slice(0, 28) + "\u2026" : data.title;
+    var now = neomixNowPlaying();
+    if (tbTitle && now && now.name)
+      tbTitle.textContent = now.name.length > 28 ? now.name.slice(0, 28) +"\u2026" : now.name;
     if (tbSub) tbSub.textContent = neomixFmtTime(cur) + " / " + neomixFmtTime(dur);
   }, 500);
 }

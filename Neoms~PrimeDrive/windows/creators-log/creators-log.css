@@ -11,8 +11,7 @@
   margin-bottom: 10px;
 }
 
-/* ---- Entry card ----
-   --tag-c is the tag colour; it tints the left edge and the pill */
+/* ---- Entry card ---- */
 .blog-entry,
 .Blog-Entry {
   --tag-c: #6ab7ff;
@@ -65,7 +64,7 @@
   background: rgba(0, 0, 0, 0.25);
 }
 
-/* "LOCAL" badge — entry only saved in this browser (admin view) */
+/* "LOCAL" badge */
 .Blog-Local-Badge {
   font-size: 6px;
   letter-spacing: 2px;
@@ -186,8 +185,6 @@
   flex-wrap: wrap;
 }
 
-/* Admin tools: hidden for visitors. Ctrl+Shift+L or ?admin adds
-   .Blog-Admin-On to #Blog-Root (see creators-log.js). */
 .Blog-Admin-Tools {
   display: none;
   align-items: center;
@@ -222,7 +219,7 @@
   align-items: center;
   gap: 7px;
 }
-/* Drawn caret — the pixel font has no ▾ glyph */
+/* Drawn caret */
 .Blog-Sort-Btn::after {
   content: "";
   width: 0;
@@ -245,7 +242,6 @@
   background: rgba(0, 109, 255, 0.2);
 }
 
-/* Sort + filter dropdown panel */
 .Blog-Sort-Dropdown {
   position: fixed;
   min-width: 220px;
@@ -317,7 +313,6 @@
   border-color: #00eaff;
 }
 
-/* Export + Clear buttons (promote flow) */
 .Blog-Export-Btn,
 .Blog-Clear-Btn {
   font-family: "Press Start 2P", monospace;

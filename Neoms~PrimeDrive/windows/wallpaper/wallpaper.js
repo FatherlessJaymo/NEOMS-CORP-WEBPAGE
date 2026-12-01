@@ -1,7 +1,5 @@
 /* ============================================================
    WALLPAPER
-   Switches the body background. Add new wallpapers to
-   NEOMS_WALLPAPERS — order here is the order shown to the user.
 ============================================================ */
 (function () {
     var NEOMS_WALLPAPERS = [
@@ -35,8 +33,6 @@
         return '<p class="wp-intro">SELECT WALLPAPER</p>' + '<div class="wp-options">' + opts + "</div>";
     };
 
-    /* Exposed so the inline onclick in the option element can find it.
-       Kept on window to match the original API. */
     window.setWallpaper = function (idx, el) {
         var wp = NEOMS_WALLPAPERS[idx];
         if (!wp) return;

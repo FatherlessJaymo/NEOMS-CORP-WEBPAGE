@@ -14,6 +14,27 @@
 }
 .tray-item img  { width:42px; height:42px; object-fit:contain; border-radius:4px; }
 .tray-label     { font-size:6px; letter-spacing:1px; color:#a8c8e8; text-align:center; }
+/* Pokemon picker */
+.poke-wrap { display:flex; flex-direction:column; height:calc(100% + 24px); }
+.poke-controls { display:flex; gap:10px; align-items:center; padding:10px 14px 0; flex-wrap:wrap; }
+.poke-search {
+  flex: 1; min-width: 140px; padding: 6px 8px;
+  font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: 1px;
+  color: #c0d8f0; background: rgba(0,10,30,.7);
+  border: 1px solid #1a4a8a; border-radius: 4px; outline: none;
+}
+.poke-search:focus { border-color: #a8c8e8; box-shadow: 0 0 8px rgba(0,109,255,.4); }
+.poke-search::placeholder { color: #354a5f; }
+.poke-toggle { display:flex; align-items:center; gap:4px; font-size:7px; letter-spacing:1px; color:#a8c8e8; cursor:pointer; }
+.poke-toggle input { accent-color: #006dff; cursor: pointer; }
+.poke-hint { font-size:7px; line-height:1.6; letter-spacing:1px; color:var(--text-dim); padding:8px 14px 0; }
+.poke-grid { flex: 1; min-height: 0; overflow-y: auto; justify-content: center; align-content: flex-start; }
+.poke-item { position: relative; width: 76px; }
+.poke-item img { width:64px; height:64px; object-fit:contain; image-rendering: pixelated; }
+.poke-item .tray-label { text-transform: uppercase; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poke-num { position:absolute; top:3px; left:4px; font-size:5px; color:#354a5f; }
+.Sticker img[src*="pokestats"], .Sticker img[src*="PokeAPI"] { image-rendering: pixelated; border-radius: 0 !important; }
+
 .upload-btn {
   display: flex; flex-direction:column; align-items:center; gap:3px;
   cursor: pointer; padding:6px; border-radius:6px;

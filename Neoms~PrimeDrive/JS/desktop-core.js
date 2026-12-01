@@ -1,8 +1,5 @@
 /* ============================================================
    DESKTOP CORE
-   Handles: clock, start menu toggle, context menu,
-            global click/keydown, VM terminal.
-
  =========================================================== */
 
 /* ---- Clock ---- */

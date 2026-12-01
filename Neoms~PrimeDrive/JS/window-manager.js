@@ -1,27 +1,22 @@
 /* ============================================================
    WINDOW MANAGER
-   Window plumbing only. Open / close / minimize / maximize,
-   drag, resize, taskbar buttons, and the content router.
-
 ============================================================ */
 var zTop = 200;
 var wins = {};
 var tbBtns = {};
 
-/* Shared image paths — match Neoms~PrimeDrive/JS/desktop-icons.js */
 var FOLDER_IMG = "Neoms~Universal-Fonts+Images/Icons/Desktop/Filled-Folder.jpg";
 var NEOMIX_IMG = "Neoms~Universal-Fonts+Images/Icons/Neomix/Neomix-Sonic.jpg";
 var ETC_IMG = "Neoms~Universal-Fonts+Images/Icons/App_Icons/Opera.png";
 /* ============================================================
    WINDOW DEFINITIONS
-   Each entry: title, default size, icon id (for iconImg lookup).
 ============================================================ */
 var WIN_DEFS = {
     prime: { title: "CREATOR'S LOG", w: 520, h: 500, icon: "prime", iconImg: FOLDER_IMG },
     neomix: { title: "NEOMIX PLAYER", w: 480, h: 420, icon: "neomix", iconImg: NEOMIX_IMG },
     core: { title: "CORE DIRECTIVE", w: 440, h: 420, icon: "core", iconImg: FOLDER_IMG },
     guestbook: { title: "GUEST BOOK", w: 500, h: 480, icon: "guestbook", iconImg: FOLDER_IMG },
-    sticker: { title: "STICKER.HQ", w: 480, h: 360, icon: "sticker", iconImg: FOLDER_IMG },
+    sticker: { title: "STICKER.HQ", w: 520, h: 460, icon: "sticker", iconImg: FOLDER_IMG },
     badges: { title: "NEOMS BADGES", w: 500, h: 420, icon: "badges", iconImg: FOLDER_IMG },
     ranking: { title: "RANKING VIEWER", w: 560, h: 500, icon: "ranking", iconImg: FOLDER_IMG },
     gallery: { title: "ART GALLERY", w: 560, h: 500, icon: "gallery", iconImg: FOLDER_IMG },
@@ -30,9 +25,7 @@ var WIN_DEFS = {
     friendcodes: { title: "GAME CODES", w: 480, h: 480, icon: "friendcodes", iconImg: FOLDER_IMG }
 };
 
-/* ---- Icon image lookup ----
-   To swap an icon: change its path here (or in WIN_DEFS).
-   Used by titlebar, taskbar buttons, AND Core Directive guide. */
+/* ---- Icon image lookup ---- */
 var WIN_ICONS = {
     prime: FOLDER_IMG,
     neomix: NEOMIX_IMG,
@@ -51,10 +44,7 @@ function iconImg(id) {
     return WIN_ICONS[id] || FOLDER_IMG;
 }
 
-/* ---- Phone layout ----
-   At this width windows fill the screen like phone apps (see the
-   @media block in window-manager.css), icons open with one tap and
-   no windows open on startup. Keep the number in sync with the CSS. */
+/* ---- Phone layout ---- */
 var MOBILE_MQ = window.matchMedia("(max-width: 700px)");
 function isMobile() {
     return MOBILE_MQ.matches;
@@ -65,7 +55,6 @@ function isMobile() {
 ============================================================ */
 function openWin(id) {
     if (wins[id]) {
-        /* Already open: un-minimize if hidden, then bring to front */
         if (wins[id].minimized) minWin(id);
         else focusWin(id);
         return;
@@ -169,16 +158,12 @@ function closeWin(id) {
     syncMaxState();
 }
 
-/* Lift the desktop over the label bar + taskbar while any maximized
-   window is visible (see body.win-max-active in window-manager.css) */
 function syncMaxState() {
-    /* On phones every window is full-screen, so any visible one counts */
     var active = Object.keys(wins).some(function (k) {
         return (wins[k].maximized || wins[k].snap || isMobile()) && !wins[k].minimized;
     });
     document.body.classList.toggle("win-max-active", !!active);
 }
-/* Re-check when the screen crosses the phone width (rotation, resize) */
 if (MOBILE_MQ.addEventListener) MOBILE_MQ.addEventListener("change", syncMaxState);
 
 function minWin(id) {
@@ -223,7 +208,6 @@ function maxWin(id) {
         w.oy = parseInt(w.el.style.top);
         w.ow = parseInt(w.el.style.width);
         w.oh = parseInt(w.el.style.height);
-        /* Covers the top label bar; the taskbar stays visible below */
         w.el.style.cssText = "left:0;top:0;width:100%;height:100%;" + "z-index:" + zTop + ";";
         w.maximized = true;
     }
@@ -232,7 +216,6 @@ function maxWin(id) {
     syncMaxState();
 }
 
-/* Esc restores the focused maximized window */
 document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     for (var k in wins) {
@@ -249,7 +232,6 @@ document.addEventListener("keydown", function (e) {
 function addTBBtn(id, title, icon, iconSrc) {
     var btn = document.createElement("button");
     btn.className = "tb-btn active";
-    /* Sizing/ellipsis live in taskbar.css (.tb-btn img / .tb-btn > span) */
     btn.title = title;
     btn.innerHTML = '<img src="' + (iconSrc || iconImg(icon)) + '" alt=""/>' + "<span>" + title + "</span>";
     btn.addEventListener("click", function () {
@@ -266,8 +248,6 @@ function addTBBtn(id, title, icon, iconSrc) {
 /* ============================================================
    DRAG & RESIZE
 ============================================================ */
-/* Pointer events throughout, so mouse, finger and pen all drag/resize
-   (touch-action: none on the bar and grip stops the page panning) */
 function makeDraggable(win, bar) {
     var sx, sy, sl, st;
     bar.addEventListener("pointerdown", function (e) {
@@ -275,7 +255,7 @@ function makeDraggable(win, bar) {
         if (e.button !== 0) return;
         var id = win.id.replace("win-", "");
         focusWin(id);
-        if (wins[id] && wins[id].maximized) return; /* maximized windows stay put */
+        if (wins[id] && wins[id].maximized) return;
         var w = wins[id];
         var side = null;
         sx = e.clientX;
@@ -283,8 +263,6 @@ function makeDraggable(win, bar) {
         sl = parseInt(win.style.left) || 0;
         st = parseInt(win.style.top) || 0;
         function mv(e) {
-            /* Dragging a snapped window off: restore its pre-snap size,
-               keeping the grab point proportionally under the cursor */
             if (w && w.snap && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) {
                 var ratio = (sx - sl) / (parseInt(win.style.width) || 1);
                 win.style.width = w.snap.w + "px";
@@ -297,10 +275,8 @@ function makeDraggable(win, bar) {
             win.style.left = Math.max(0, sl + (e.clientX - sx)) + "px";
             win.style.top = Math.max(TOP_BAR_H, st + (e.clientY - sy)) + "px";
 
-            /* Near a screen edge / corner → preview the snap */
             side = snapZone(e.clientX, e.clientY);
 
-            /* Top of the screen (not a corner) → snap layouts flyout */
             if (!side && e.clientY <= SNAP_BAR_Y && flyout.mode !== "drag") showFlyout(id, "drag");
             if (flyout.mode === "drag") {
                 var fr = flyout.el.getBoundingClientRect();
@@ -350,8 +326,6 @@ function makeResizable(win, handle) {
 
 /* ============================================================
    AFTER-OPEN HOOKS
-   Called once a window is mounted. Each window's init function
-   lives in its own folder; we just call it here.
 ============================================================ */
 function afterOpen(id) {
     if (id === "neomix") setTimeout(initNeomixInWin, 50);
@@ -376,7 +350,6 @@ function afterOpen(id) {
     if (id === "friendcodes") setTimeout(initFriendCodes, 50);
 }
 
-/* First key of NEOMS_SHOWCASE_DATA ("" if data missing) */
 function getDefaultRankCat() {
     if (typeof NEOMS_SHOWCASE_DATA === "undefined") return "";
     return Object.keys(NEOMS_SHOWCASE_DATA)[0] || "";
@@ -384,9 +357,6 @@ function getDefaultRankCat() {
 
 /* ============================================================
    CONTENT ROUTER
-   Each case calls a builder function defined in the matching
-   per-window folder. If a builder is missing (script not loaded
-   in time, etc.) we render a graceful error.
 ============================================================ */
 function buildContent(id) {
     var fn;
@@ -435,8 +405,6 @@ function buildContent(id) {
 
 /* ============================================================
    SHARED HELPERS
-   Kept here because other window files reference them via the
-   global scope (escHtml, escAttr, toast).
 ============================================================ */
 function escHtml(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -456,10 +424,6 @@ function toast(msg, dur) {
 
 /* ============================================================
    SPLIT SCREEN
-   tileWins(ids)  — lay windows out side by side in the free
-                    desktop area right of the icon grid.
-   Edge snapping  — see makeDraggable: drop a window on the left
-                    or right screen edge to fill that half.
 ============================================================ */
 var TOP_BAR_H = 24;
 var TASKBAR_H = 48;
@@ -467,7 +431,6 @@ var TILE_GAP = 8;
 var TILE_MIN_W = 300;
 var TILE_MIN_H = 260; /* row height needed to stack windows instead */
 
-/* Right edge of the desktop icons, so tiled windows don't cover them */
 function iconsRight() {
     var right = 0;
     document.querySelectorAll("#icon-grid > *").forEach(function (el) {
@@ -477,7 +440,6 @@ function iconsRight() {
     return right;
 }
 
-/* Place a window and remember the rect as its restore size */
 function setWinRect(id, x, y, w, h) {
     var win = wins[id];
     if (!win) return;
@@ -501,27 +463,21 @@ function tileWins(ids) {
     var colW = Math.floor((right - left - TILE_GAP * (ids.length - 1)) / ids.length);
     var rowH = Math.floor((height - TILE_GAP * (ids.length - 1)) / ids.length);
 
-    /* Side by side when wide enough (desktops, landscape tablets) */
     if (colW >= TILE_MIN_W && height >= 240) {
         ids.forEach(function (id, i) {
             setWinRect(id, left + i * (colW + TILE_GAP), top, colW, height);
         });
         return true;
     }
-    /* Else stacked top to bottom when tall enough (portrait tablets) */
     if (right - left >= TILE_MIN_W && rowH >= TILE_MIN_H) {
         ids.forEach(function (id, i) {
             setWinRect(id, left, top + i * (rowH + TILE_GAP), right - left, rowH);
         });
         return true;
     }
-    /* Too small either way — keep the normal cascade */
     return false;
 }
 
-/* Snap zones: "left" | "right" halves, and quarters
-   "top-left" | "top-right" | "bottom-left" | "bottom-right".
-   Snapped windows cover the top label bar (like maximize). */
 var SNAP_EDGE = 5; /* px from the screen edge that triggers a snap */
 var SNAP_CORNER = 90; /* px from a corner that picks a quarter */
 
@@ -530,7 +486,6 @@ function snapRect(zone) {
     var H = window.innerHeight - TASKBAR_H;
     var halfW = Math.floor(W / 2);
     var halfH = Math.floor(H / 2);
-    /* Thirds: "third-0" | "third-1" | "third-2" */
     if (zone.indexOf("third-") === 0) {
         var i = +zone.slice(6);
         var x0 = Math.floor((W * i) / 3);
@@ -547,7 +502,6 @@ function snapRect(zone) {
     };
 }
 
-/* Which zone (if any) the cursor is in */
 function snapZone(x, y) {
     var W = window.innerWidth;
     var H = window.innerHeight - TASKBAR_H;
@@ -568,7 +522,6 @@ function snapZone(x, y) {
     return null;
 }
 
-/* Translucent preview shown while dragging near an edge */
 function snapPreview(side) {
     var el = document.getElementById("snap-preview");
     if (!side) {
@@ -585,7 +538,6 @@ function snapPreview(side) {
         "display:block;left:" + r.x + "px;top:" + r.y + "px;width:" + r.w + "px;height:" + r.h + "px;";
 }
 
-/* Snap a window into a zone, remembering its size for un-snap */
 function snapWin(id, zone) {
     var w = wins[id];
     if (!w) return;
@@ -600,10 +552,6 @@ function snapWin(id, zone) {
 
 /* ============================================================
    SNAP LAYOUTS FLYOUT (Windows 11 style)
-   Hover a window's maximize button, or drag a window to the top
-   of the screen, to get a panel of layout thumbnails. Hovering
-   a slot previews it; clicking / dropping on it snaps there.
-   Each layout = CSS grid-template-areas + the zone per cell.
 ============================================================ */
 var SNAP_LAYOUTS = [
     { cols: "1fr 1fr", rows: "1fr", cells: [["left", "1/1/2/2"], ["right", "1/2/2/3"]] },
@@ -669,8 +617,6 @@ function ensureFlyout() {
     return el;
 }
 
-/* mode "button": anchored under a window's maximize button
-   mode "drag":   centered at the top of the screen */
 function showFlyout(id, mode, anchor) {
     var el = ensureFlyout();
     clearTimeout(flyout.hideT);
@@ -704,7 +650,6 @@ function hideFlyoutSoon() {
     flyout.hideT = setTimeout(hideFlyout, 250);
 }
 
-/* Drag mode: zone of the flyout cell under the cursor (or null) */
 function flyoutZoneAt(x, y) {
     if (flyout.mode !== "drag") return null;
     var hit = null;
@@ -717,7 +662,6 @@ function flyoutZoneAt(x, y) {
     return hit;
 }
 
-/* Wire the hover flyout onto a window's maximize button */
 function wireSnapButton(id, btn) {
     var showT;
     btn.addEventListener("mouseenter", function () {
@@ -738,14 +682,8 @@ function wireSnapButton(id, btn) {
 
 /* ============================================================
    AUTO-OPEN ON STARTUP
-   Opens the default windows once the desktop is ready and tiles
-   them side by side. Slight delay so it lands AFTER
-   desktop-icons.js builds the icon grid.
-   Order = left → right; the LAST one ends up focused.
 ============================================================ */
 var STARTUP_WINS = ["prime", "guestbook", "core"];
-/* Phones show one full-screen window at a time, so start on the
-   desktop instead (add ids here to open some anyway, e.g. ["core"]) */
 var STARTUP_WINS_MOBILE = [];
 
 document.addEventListener("DOMContentLoaded", function () {

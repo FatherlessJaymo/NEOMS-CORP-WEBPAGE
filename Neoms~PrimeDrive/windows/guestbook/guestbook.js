@@ -1,6 +1,5 @@
 /* ============================================================
    GUEST BOOK
-   Embeds a Cbox iframe. No interactive logic on our side.
 ============================================================ */
 (function () {
     window.buildGuestbook = function () {

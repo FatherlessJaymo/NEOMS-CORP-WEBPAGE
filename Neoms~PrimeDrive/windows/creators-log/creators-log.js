@@ -1,28 +1,5 @@
 /* ============================================================
    CREATOR'S LOG (Director's Log)
-   Exposes window.buildPrime() (window HTML) and
-   window.initCreatorsLog() (called by window-manager.js after
-   the window is mounted).
-
-   DATA
-     NEOMS_BLOG_DATA in creators-log-data.js is the only source.
-     Entries posted with the admin form are saved in THIS
-     browser's localStorage and merged in; the feed is always
-     sorted by date, so array order doesn't matter.
-
-   ADMIN TOOLS (hidden from visitors)
-     Toggle with Ctrl+Shift+L, or open the site with ?admin
-     in the address (for phones). Remembered per browser.
-     Posts never reach the live site; they stay in the browser
-     that made them until you EXPORT and paste them into the
-     data file.
-
-   PROMOTE-TO-LIVE FLOW (admin):
-     1. Post entries via the admin form (saved in localStorage).
-     2. Click EXPORT — entries are copied as JS for the data file.
-     3. Paste into creators-log-data.js, save & redeploy.
-     4. Click CLEAR LOCAL. (Local entries whose title + tag
-        already exist in the data file are hidden anyway.)
 ============================================================ */
 (function () {
     var STORAGE_KEY = "directors_log";
@@ -30,7 +7,6 @@
     var FILTER_KEY = "directors_log_filter";
     var ADMIN_KEY = "directors_log_admin";
 
-    /* Module-level state so re-opens don't redo work */
     var hardcodedData = [];
     var hardcodedLoaded = false;
     var wired = false;
@@ -98,7 +74,6 @@
         rootEl.classList.toggle("Blog-Admin-On", on);
         if (!on && form) form.classList.remove("visible");
     }
-    /* ?admin in the URL turns admin mode on (phones have no keyboard) */
     if (/[?&]admin\b/.test(location.search)) {
         try {
             localStorage.setItem(ADMIN_KEY, "1");
@@ -131,15 +106,12 @@
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    /* "2026.4.2", "2026-04-02", "2026/04/02" → 20260402 (0 if unreadable) */
     function dateKey(d) {
         var p = String(d || "").match(/\d+/g);
         if (!p || p.length < 3) return 0;
         return parseInt(p[0], 10) * 10000 + parseInt(p[1], 10) * 100 + parseInt(p[2], 10);
     }
 
-    /* Escaped text → paragraphs, line breaks and clickable links.
-       Escaping happens first, so no HTML from an entry can run. */
     function formatBody(text) {
         return String(text)
             .split(/\n\s*\n/)
@@ -174,7 +146,6 @@
                   '<img src="' + escapeHTML(e.img) + '" alt="" loading="lazy"/></a>'
                 : "");
 
-        /* Click the image → fullscreen viewer (falls back to opening it in a new tab) */
         var link = art.querySelector(".Blog-Entry-Img");
         if (link && window.NeomsShowcase) {
             link.addEventListener("click", function (ev) {
@@ -196,7 +167,6 @@
         }
     }
 
-    /* Local entries already promoted into the data file (same title + tag) */
     function notPromoted(e) {
         var key = (e.title + "|" + e.tag).toLowerCase();
         return !hardcodedData.some(function (h) {
@@ -234,8 +204,6 @@
             });
         }
         if (sortBtn) {
-            /* Plain text only — Press Start 2P has no arrow glyphs.
-               The ▾ caret is drawn in CSS (.Blog-Sort-Btn::after). */
             var label = sortDir === "desc" ? "NEWEST" : "OLDEST";
             if (activeFilter !== "ALL") label += " · " + activeFilter;
             sortBtn.textContent = label;
@@ -253,7 +221,6 @@
                 return { e: e, k: dateKey(e.date), i: i };
             });
 
-        /* Sort by date; same-day entries keep their list order */
         all.sort(function (a, b) {
             if (a.k !== b.k) return sortDir === "desc" ? b.k - a.k : a.k - b.k;
             return a.i - b.i;
@@ -309,8 +276,6 @@
         return header + body + "\n";
     }
 
-    /* Old-style copy via a hidden textarea — works in places where
-       the Clipboard API is blocked (iframes, editor previews) */
     function legacyCopy(text) {
         var ta = document.createElement("textarea");
         ta.value = text;
@@ -336,7 +301,6 @@
         });
     }
 
-    /* Last resort: show the export text so it can be copied by hand */
     function showExportBox(text) {
         var box = document.getElementById("Blog-Export-Box");
         if (!box) {
@@ -346,7 +310,6 @@
             box.rows = 8;
             box.readOnly = true;
             box.style.marginBottom = "8px";
-            /* Gone as soon as you click away */
             box.addEventListener("blur", function () {
                 box.remove();
             });
@@ -369,7 +332,6 @@
     }
 
     function doExport() {
-        /* Skip entries already pasted into the data file */
         var saved = readLocalEntries().filter(notPromoted);
         if (!saved.length) {
             flashStatus(exportBtn, "NOTHING NEW", true);
@@ -481,14 +443,12 @@
         if (exportBtn) exportBtn.addEventListener("click", doExport);
         if (clearBtn) clearBtn.addEventListener("click", doClearLocal);
 
-        /* Global listeners — only attach once per page load */
         if (!wired) {
             document.addEventListener("click", function (e) {
                 if (sortWrap && !sortWrap.contains(e.target)) closeDropdown();
             });
             document.addEventListener("keydown", function (e) {
                 if (e.key === "Escape") closeDropdown();
-                /* Ctrl+Shift+L — show / hide the admin tools */
                 if (e.ctrlKey && e.shiftKey && (e.key === "L" || e.key === "l")) {
                     e.preventDefault();
                     var on = !isAdmin();
@@ -538,7 +498,6 @@
                     '</div>' +
                   '</div>' +
                 '</div>' +
-                /* Admin-only — hidden unless .Blog-Admin-On is on #Blog-Root */
                 '<div class="Blog-Admin-Tools">' +
                   '<button class="Blog-Export-Btn" id="Blog-Export-Btn" title="Copy local entries as JS for creators-log-data.js">EXPORT</button>' +
                   '<button class="Blog-Clear-Btn" id="Blog-Clear-Btn" title="Delete all local entries">CLEAR LOCAL</button>' +

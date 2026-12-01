@@ -1,7 +1,4 @@
 /*==RANKING VIEWER — matches ranking-viewer.js==*/
-/* Plugs into the existing Code-Viewer-Shell layout.
-   Cards display inside .RV-Pane which replaces .Code-Viewer-Main content.
-   Sidebar uses .RV-Category-Item (aliased from old .Code-File-Item). */
 
 /*==FULL-WIDTH MODE==*/
 body.code-tab-active .Left-Panel {
@@ -58,8 +55,6 @@ body.code-tab-active .Center-Panel {
     border-radius: 3px;
 }
 
-/* Sidebar items — .RV-Category-Item is the ranking-viewer name;
-   .Code-File-Item kept for any legacy reference */
 .Code-File-Item,
 .RV-Category-Item {
     font-family: "Press Start 2P", sans-serif;
@@ -292,7 +287,7 @@ body.code-tab-active .Center-Panel {
     letter-spacing: 1px;
     color: var(--text-base);
     line-height: 1.5;
-    margin-top: -4px; /* tighten to title since cards use gap:10px */
+    margin-top: -4px;
     word-break: break-word;
 }
 .RV-Card-Artist-Label {
@@ -316,7 +311,6 @@ body.code-tab-active .Center-Panel {
     text-shadow: 0 0 8px var(--accent-glow);
 }
 
-/* Inline social icons after the artist name (TikTok / Bluesky / etc.) */
 .RV-Card-Artist-Socials {
     display: inline-flex;
     align-items: center;
@@ -465,10 +459,6 @@ body.code-tab-active .Center-Panel {
 
 /* ============================================================
    DESKTOP-WINDOW VARIANT (.rank-* classes used by ranking-window.js)
-   The cards here render inside the small NeoMS desktop window;
-   .rank-card / .rank-title / .rank-notes are styled in
-   content-windows.css. We only add the artist line here so the
-   class lives next to its .RV-Card-Artist twin.
 ============================================================ */
 .rank-artist {
     font-size: 7px;
@@ -495,7 +485,6 @@ body.code-tab-active .Center-Panel {
     border-bottom-color: #a8c8e8;
 }
 
-/* Inline social icons next to artist name in the desktop ranking window */
 .rank-artist-socials {
     display: inline-flex;
     align-items: center;
@@ -641,7 +630,6 @@ body.code-tab-active .Center-Panel {
 .tier-tile {
     position: relative;
 }
-/* Instagram tile with no thumb set */
 .tier-tile-ig {
     width: 100%;
     height: 100%;

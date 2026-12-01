@@ -1,23 +1,5 @@
 /* ============================================================
    ART GALLERY DATA
-   Edit this file to add / change art gallery entries.
-   Each entry becomes its own section in the Art Gallery window.
-
-   IMAGE FIELDS:
-     img   — single image path
-     imgs  — array of image paths (swipeable in fullscreen)
-             e.g. imgs: ["path/a.jpg", "path/b.jpg"]
-     If both are set, imgs takes priority.
-
-   INSTAGRAM POSTS / REELS:
-     Paste the link straight into img / imgs. Add your own cover
-     with the object form:
-       imgs: [{ src: "https://www.instagram.com/reel/ABC123/",
-                thumb: "Neoms~Universal-Fonts+Images/.../cover.jpg" }]
-
-   Each entry:
-     { img, imgs, title, artist, artistUrl,
-       artistSocials: [{ icon, url, label }], notes }
 ============================================================ */
 
 var NEOMS_ART_GALLERY = [

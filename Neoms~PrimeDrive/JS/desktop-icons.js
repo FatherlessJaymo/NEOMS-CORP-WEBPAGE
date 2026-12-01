@@ -1,9 +1,5 @@
 /* ============================================================
    DESKTOP ICONS
-   Absolute-positioned, draggable icons with snap-to-grid and
-   localStorage position persistence.
-
-   
 ============================================================ */
 var FOLDER_IMG = "Neoms~Universal-Fonts+Images/Icons/Desktop/Filled-Folder.jpg";
 var NEOMIX_IMG = "Neoms~Universal-Fonts+Images/Icons/Neomix/Neomix-Sonic.jpg";
@@ -47,10 +43,7 @@ function saveIconPositions() {
   } catch (e) {}
 }
 
-/* ---- Grid helpers ----
-   Every icon sits exactly on a grid cell, so two icons share a
-   cell only if their left/top match. Dropping onto an occupied
-   cell swaps the two icons. */
+/* ---- Grid helpers ---- */
 var CELL_W = 96,
   CELL_H = 100,
   PAD_X = 14,
@@ -64,7 +57,6 @@ function gridRows() {
   return Math.max(1, Math.floor((window.innerHeight - 48 - 90 - PAD_Y) / CELL_H) + 1);
 }
 
-/* Nearest cell to a pixel position, clamped to the visible grid */
 function snapToCell(x, y) {
   var col = Math.max(0, Math.min(gridCols() - 1, Math.round((x - PAD_X) / CELL_W)));
   var row = Math.max(0, Math.min(gridRows() - 1, Math.round((y - PAD_Y) / CELL_H)));
@@ -79,7 +71,6 @@ function iconAt(x, y, except) {
   return found;
 }
 
-/* First free cell, column-major (same order as the default layout) */
 function firstFreeCell(taken) {
   var cols = gridCols(),
     rows = gridRows();
@@ -93,7 +84,6 @@ function firstFreeCell(taken) {
   return { x: PAD_X, y: PAD_Y };
 }
 
-/* Slide an icon to a cell instead of jumping */
 function moveIconAnimated(el, x, y) {
   el.classList.add("settling");
   el.style.left = x + "px";
@@ -109,7 +99,15 @@ function buildIcons() {
   var taken = {};
   var fixedStacks = false;
 
+<<<<<<< Updated upstream
   ICONS.forEach(function (ic, i) {
+=======
+  var sorted = ICONS.slice().sort(function (a, b) {
+    return a.label.replace(/\n/g, " ").localeCompare(b.label.replace(/\n/g, " "), undefined, { sensitivity: "base" });
+  });
+
+  sorted.forEach(function (ic, i) {
+>>>>>>> Stashed changes
     var el = document.createElement("div");
     el.className = "desk-icon";
     el.dataset.id = ic.id;
@@ -124,7 +122,6 @@ function buildIcons() {
 
     el.innerHTML = iconHTML + '<span class="icon-label">' + ic.label.replace("\n", "<br/>") + "</span>";
 
-    /* Default grid position: column-major */
     var col = Math.floor(i / ROWS),
       row = i % ROWS;
     var defX = PAD_X + col * CELL_W;
@@ -132,7 +129,6 @@ function buildIcons() {
     var pos = saved[ic.id];
     var cell = snapToCell(pos ? pos.x : defX, pos ? pos.y : defY);
 
-    /* Un-stack icons left overlapping by older saved positions */
     if (taken[cell.x + "," + cell.y]) {
       cell = firstFreeCell(taken);
       fixedStacks = true;
@@ -154,7 +150,6 @@ function makeDraggableIcon(el, id, url) {
     moved = false;
   var THRESH = 6;
 
-  /* Pointer events: mouse, finger and pen all drag the icon */
   el.addEventListener("pointerdown", function (e) {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -194,15 +189,12 @@ function makeDraggableIcon(el, id, url) {
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
 
-      /* A tap (no drag) opens: always on touch/pen, and with a mouse
-         on phone-width screens. Desktop mice keep double-click. */
       if (!moved && ev.type === "pointerup" && (ev.pointerType !== "mouse" || isMobile())) openIcon();
 
       if (moved) {
         var target = snapToCell(parseInt(el.style.left), parseInt(el.style.top));
         var home = snapToCell(origLeft, origTop);
 
-        /* Switch: the icon already in the target cell takes our old cell */
         var occupant = iconAt(target.x, target.y, el);
         if (occupant) moveIconAnimated(occupant, home.x, home.y);
 
@@ -224,7 +216,6 @@ function makeDraggableIcon(el, id, url) {
     }
     openWin(id);
   }
-  /* Desktop mice: double-click (single taps/clicks open in onUp) */
   el.addEventListener("dblclick", function () {
     if (!isMobile()) openIcon();
   });

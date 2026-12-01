@@ -1,7 +1,5 @@
 /* ============================================================
    BADGES
-   Badge cards, each with a "copy embed code" button.
-   Add more badges by appending to NEOMS_BADGES below.
 ============================================================ */
 (function () {
     var NEOMS_BADGES = [

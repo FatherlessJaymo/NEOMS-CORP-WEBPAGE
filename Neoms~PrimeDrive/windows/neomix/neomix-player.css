@@ -1,21 +1,19 @@
-/* ============================================================
-   NEOMIX PLAYER — Studio Deck layout (2-column)
-   [ rail | stage ] inside a size container (.neomix-shell), so the
-   rail reacts to the WINDOW width, not the browser width.
-========================================================= */
 
-/* ============================================================
-   SHELL — size container; cancels .win-scroll padding (12px)
-============================================================ */
+
+
+
+
+
+
 .neomix-shell {
   container: neomix / inline-size;
   height: calc(100% + 24px);
   margin: -12px;
 }
 
-/* ============================================================
-   ROOT — 2-column grid
-============================================================ */
+
+
+
 #neomix-player {
   --nm-accent: #00eaff;
   --nm-accent-2: #006dff;
@@ -41,9 +39,9 @@
   --rail-w: 34px;
 }
 
-/* ============================================================
-   BUTTON BASE — only the player's own buttons
-============================================================ */
+
+
+
 #neomix-player .neomix-btn {
   font-family: inherit;
   font-size: 7px;
@@ -70,9 +68,9 @@
   outline-offset: 2px;
 }
 
-/* ============================================================
-   LEFT RAIL — playlist drawer
-============================================================ */
+
+
+
 #neomix-rail {
   display: flex;
   flex-direction: column;
@@ -134,7 +132,7 @@
   color: var(--nm-text);
 }
 
-/* Queue list */
+
 .rail-list {
   flex: 1;
   overflow-y: auto;
@@ -185,9 +183,9 @@
 .rail-track-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 .rail-track.active {
   background: linear-gradient(90deg, rgba(0, 234, 255, 0.18), transparent);
@@ -198,7 +196,6 @@
   color: var(--nm-accent);
 }
 
-/* Collapsed rail: just the toggle + track numbers */
 #neomix-player.rail-collapsed .rail-head {
   padding: 8px 0;
   justify-content: center;
@@ -220,9 +217,9 @@
   width: auto;
 }
 
-/* ============================================================
-   CENTER STAGE
-============================================================ */
+
+
+
 #neomix-body {
   display: flex;
   flex-direction: column;
@@ -235,7 +232,7 @@
   scrollbar-color: #1a4a8a transparent;
 }
 
-/* === DISPLAY — grows to fill spare height === */
+
 #neomix-display {
   flex: 1 1 auto;
   min-height: 110px;
@@ -250,7 +247,7 @@
   min-height: 150px;
 }
 
-/* CRT scanlines */
+
 #neomix-display::after {
   content: "";
   position: absolute;
@@ -260,7 +257,7 @@
   z-index: 3;
 }
 
-/* Channel badge */
+
 .neomix-live {
   position: absolute;
   top: 7px;
@@ -294,20 +291,20 @@
   }
 }
 
-/* iframe host */
+
 #neomix-yt-target {
   position: absolute;
   inset: 0;
   z-index: 2;
 }
 #neomix-yt-target iframe {
-  width: 100% !important; /* the YT API sets inline sizes */
+  width: 100% !important;
   height: 100% !important;
   border: 0;
   display: block;
 }
 
-/* Audio-only cover art */
+
 .neomix-display-fallback {
   position: absolute;
   inset: 0;
@@ -341,7 +338,7 @@
   display: none;
 }
 
-/* === NOW PLAYING === */
+
 #neomix-screen {
   flex-shrink: 0;
   display: flex;
@@ -367,7 +364,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Long titles slide to reveal the rest on hover (distance set by JS) */
 #neomix-song-name.overflows:hover .nm-title-text {
   overflow: visible;
   text-overflow: clip;
@@ -381,7 +377,7 @@
   text-transform: uppercase;
 }
 
-/* === SEEK ROW === */
+
 .neomix-seek-row {
   flex-shrink: 0;
   display: flex;
@@ -399,7 +395,6 @@
   text-align: right;
 }
 
-/* Shared slider look (seek + volume + taskbar). --pct = filled part */
 #neomix-seek-bar,
 #neomix-vol-bar,
 #tb-nm-seek,
@@ -451,7 +446,7 @@
   outline-offset: 4px;
 }
 
-/* === ROW 1 — TRANSPORT === */
+
 .neomix-transport {
   flex-shrink: 0;
   display: flex;
@@ -503,7 +498,7 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
-/* === ROW 2 — TOGGLES + VOLUME === */
+
 .neomix-controls {
   flex-shrink: 0;
   display: flex;
@@ -537,7 +532,7 @@
   opacity: 1;
   filter: drop-shadow(0 0 6px rgba(0, 234, 255, 0.8));
 }
-/* Video toggle dot */
+
 #neomix-video-toggle > span::before {
   content: "";
   display: inline-block;
@@ -573,7 +568,6 @@
   width: 64px;
 }
 
-/* Kept for the player script (paused status blink) */
 .neomix-blink {
   animation: neomix-blink 1.6s step-start infinite;
 }
@@ -583,10 +577,9 @@
   }
 }
 
-/* ============================================================
-   NARROW WINDOW (< 560px wide) — rail becomes a number strip.
-   The toggle then opens it as an overlay drawer (.rail-expanded).
-============================================================ */
+
+
+
 @container neomix (max-width: 559px) {
   #neomix-player:not(.rail-expanded) {
     --rail-w: 34px;
@@ -615,7 +608,6 @@
     transform: rotate(180deg);
   }
 
-  /* Drawer: keeps a 34px column, rail floats over the stage */
   #neomix-player.rail-expanded {
     grid-template-columns: 34px 1fr;
   }
@@ -638,9 +630,9 @@
   }
 }
 
-/* ============================================================
-   TASKBAR MINI PLAYER
-============================================================ */
+
+
+
 #tb-neomix {
   display: flex;
   align-items: center;
@@ -652,7 +644,6 @@
   flex-shrink: 0;
   min-width: 0;
 }
-/* Fixed width so the bar doesn't jump around as song titles change */
 #tb-neomix-info {
   display: flex;
   flex-direction: column;

@@ -1,10 +1,5 @@
 /* ============================================================
    CORE DIRECTIVE
-   Builder + filter logic for the desktop icon guide window.
-
-   Reads from NEOMS_CORE_GUIDE (defined in core-directive-data.js).
-   Auto-builds category filter chips from the unique `category`
-   values in the data.
 ============================================================ */
 (function () {
 
@@ -12,8 +7,6 @@
         return node && node.closest ? node.closest(".win") : null;
     }
 
-    /* Resolve an entry's icon: explicit `icon` field wins, else
-       look up via window-manager's iconImg(id). */
     function resolveIcon(entry) {
         if (entry.icon) return entry.icon;
         if (typeof iconImg === "function") return iconImg(entry.id);
@@ -30,7 +23,6 @@
             );
         }
 
-        /* Unique categories in first-seen order (ALL pinned first) */
         var CATS = ["ALL"];
         GUIDE.forEach(function (e) {
             var c = e.category || "Other";

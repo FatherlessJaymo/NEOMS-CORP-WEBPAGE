@@ -1,7 +1,8 @@
 # Personal notes
 notes.txt
+Neoms~PrimeDrive/HOW-TO.md
 
-# Windows / OneDrive / Mac junk — would otherwise deploy to Neocities
+# Junk 
 Thumbs.db
 ehthumbs.db
 desktop.ini
@@ -12,8 +13,8 @@ desktop.ini
 # Editor / tool settings
 .vscode/
 .idea/
-.claude/settings.local.json
+jsconfig.json
 
-# Secrets (the deploy token lives in GitHub Secrets, keep it that way)
+# Secrets
 .env
 .env.*

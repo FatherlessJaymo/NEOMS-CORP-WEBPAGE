@@ -1,36 +1,15 @@
 /* ============================================================
    RANKING WINDOW (desktop window variant)
-   The lightweight ranking viewer shown inside the NeoMS desktop
-   window. Reads from NEOMS_SHOWCASE_DATA (defined in ranking-data.js).
-   Exposed:
-     window.buildRanking    — called by window-manager router
-     window.renderRank(cat) — render a category in the open window
-     window.rankSelect(...) — sidebar click handler
-
-   Categories ALL come from NEOMS_SHOWCASE_DATA keys, in their
-   declaration order. Add a new category there → it appears here.
-
-   IMAGE FIELDS (per entry):
-     img  — single image path (original field, still supported)
-     imgs — array of image paths for a swipeable gallery
-            e.g. imgs: ["path/a.jpg", "path/b.jpg"]
-     If both are set, imgs takes priority.
-     If only img is set, it is treated as a single-image gallery.
-
-   TIER LIST: each image is a draggable tile. Drag between the
-   S–F rows and the UNRANKED pool; placement is saved per
-   category in localStorage. Click a tile to view it full size.
-     tier — optional starting row ("S".."F") for an entry's images
 ============================================================ */
 (function () {
     /* ============================================================
        LIGHTBOX STATE
     ============================================================ */
     var LB = {
-        el: null /* the overlay element */,
-        imgs: [] /* current image list */,
-        idx: 0 /* current index */,
-        touchX: null /* for swipe detection */
+        el: null ,
+        imgs: [] ,
+        idx: 0 ,
+        touchX: null
     };
 
     /* ---- Build the lightbox overlay once ---- */
@@ -103,7 +82,6 @@
         if (!LB.el) return;
         LB.el.classList.remove("rlb-open");
         document.body.style.overflow = "";
-        /* Stop any playing Instagram reel */
         var frame = document.getElementById("rlb-embed");
         if (frame) frame.src = "about:blank";
     }
@@ -122,17 +100,13 @@
         var src = LB.imgs[LB.idx];
         if (!src || igEmbed(src)) return;
 
-        /* Apply directly to body — same pattern as wallpaper.js */
         document.body.style.background = "url('" + src.replace(/'/g, "\\'") + "') no-repeat center center fixed";
         document.body.style.backgroundSize = "cover";
 
-        /* Deactivate any .wp-option chips so the wallpaper window
-           doesn't show a stale selection next time it opens */
         document.querySelectorAll(".wp-option").forEach(function (o) {
             o.classList.remove("active");
         });
 
-        /* Flash the button to confirm */
         var btn = document.getElementById("rlb-set-bg");
         if (btn) {
             var orig = btn.textContent;
@@ -144,7 +118,6 @@
             }, 1600);
         }
 
-        /* Show the NeoMS toast if available */
         if (typeof toast === "function") toast("Wallpaper updated!", 2000);
     }
 
@@ -157,7 +130,6 @@
         var setBg = document.getElementById("rlb-set-bg");
         if (!img) return;
 
-        /* Instagram post / reel → embedded player instead of <img> */
         var embed = igEmbed(LB.imgs[LB.idx]);
         img.style.display = embed ? "none" : "";
         frame.style.display = embed ? "block" : "none";
@@ -173,13 +145,11 @@
             img.onload = function () {
                 img.style.opacity = "1";
             };
-            /* Fallback if image is already cached */
             if (img.complete) img.style.opacity = "1";
         }
 
         if (counter) counter.textContent = LB.idx + 1 + " / " + LB.imgs.length;
 
-        /* Hide arrows when only one image */
         var multi = LB.imgs.length > 1;
         if (prev) prev.style.display = multi ? "" : "none";
         if (next) next.style.display = multi ? "" : "none";
@@ -272,9 +242,6 @@
         return String(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    /* Resolve image list for an entry as { src, thumb } items.
-       Priority: entry.imgs (array) > entry.img (string) > []
-       Each item may be a path/URL string or { src, thumb }. */
     function resolveImgs(entry) {
         var list = Array.isArray(entry.imgs) && entry.imgs.length ? entry.imgs : entry.img ? [entry.img] : [];
         return list
@@ -286,8 +253,6 @@
             });
     }
 
-    /* Instagram post / reel / tv link → embed URL, else null.
-       Tracking params (?utm_source=...) are dropped. */
     function igEmbed(url) {
         var m = /instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/i.exec(String(url || ""));
         if (!m) return null;
@@ -351,10 +316,6 @@
 
     /* ============================================================
        TIER LIST
-       Every image (each item of imgs / img) is its own tile.
-       Placement is saved per category in localStorage.
-       Optional entry field  tier: "S" | "A" | ... | "F"  sets the
-       starting row; otherwise tiles start in the UNRANKED pool.
     ============================================================ */
     var TIERS = [
         { id: "S", color: "#f25a78" },
@@ -391,7 +352,6 @@
         } catch (err) {}
     }
 
-    /* Returns { S: [tile,...], ..., pool: [...] } */
     function placeTiles(cat, entries) {
         var tiles = {};
         var order = [];
@@ -418,7 +378,6 @@
                 });
         });
 
-        /* New / never-placed images: entry.tier if valid, else pool */
         order.forEach(function (src) {
             if (used[src]) return;
             var tier = String(entries[tiles[src].entry].tier || "").toUpperCase();
@@ -429,7 +388,6 @@
 
     var IG_ICON = "Neoms~Universal-Fonts+Images/Icons/App_Icons/Instagram.png";
 
-    /* Thumbnail markup shared by tier tiles and Art Gallery items */
     function thumbHTML(src, thumb, title) {
         var embed = igEmbed(src);
         thumb = thumb || (embed ? "" : src);
@@ -514,7 +472,6 @@
             (e.notes ? '<div class="rank-notes">' + escHtml(e.notes) + "</div>" : "");
     }
 
-    /* Index where the dragged tile should go inside zone */
     function insertBefore(zone, tile, x, y) {
         var others = zone.querySelectorAll(".tier-tile");
         for (var i = 0; i < others.length; i++) {
@@ -525,7 +482,6 @@
         return null;
     }
 
-    /* Open the lightbox on el's entry, starting at el's image */
     function openEntry(main, el) {
         var entry = (main._tierEntries || [])[+el.getAttribute("data-entry")];
         var imgs = entry
@@ -536,7 +492,6 @@
         if (imgs.length) lbOpen(imgs, +el.getAttribute("data-idx") || 0);
     }
 
-    /* Pointer-based drag so it works with mouse AND touch */
     function wireBoard(main) {
         if (main._tierWired) return;
         main._tierWired = true;
@@ -604,7 +559,6 @@
                 if (overZone) overZone.classList.remove("tier-over");
 
                 if (!ghost) {
-                    /* Plain click → fullscreen gallery for that entry */
                     openEntry(main, tile);
                     return;
                 }
@@ -681,7 +635,6 @@
         wireBoard(main);
     };
 
-    /* Shared with the Art Gallery window (windows/art-gallery) */
     window.NeomsShowcase = {
         lbOpen: lbOpen,
         resolveImgs: resolveImgs,

@@ -1,13 +1,5 @@
 /* ============================================================
    ART GALLERY
-   One section per entry (title, artist, notes + a grid of its
-   images). Click an image to view the entry fullscreen.
-   Reads NEOMS_ART_GALLERY (art-gallery-data.js). Uses the shared
-   lightbox / thumbnail helpers from ranking-window.js
-   (window.NeomsShowcase), so load this after that file.
-   Exposed:
-     window.buildArtGallery — called by window-manager router
-     window.initArtGallery  — after-open hook (click wiring)
 ============================================================ */
 (function () {
     function entries() {
@@ -74,7 +66,6 @@
         if (!root || root._galWired) return;
         root._galWired = true;
 
-        /* Gallery item → fullscreen, swipeable through that entry */
         root.addEventListener("click", function (e) {
             var item = e.target.closest(".gal-item");
             var S = window.NeomsShowcase;

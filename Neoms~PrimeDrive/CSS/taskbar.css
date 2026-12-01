@@ -1,9 +1,9 @@
-/* ============================================================
-   TASKBAR — bar, start button, window buttons, clock
-   Layout (left → right):
-     [START] [title] [window buttons … (shrink to fit)] [NeoMix] [clock]
-   Every item is vertically centred; tall items share --tb-item-h.
-============================================================ */
+
+
+
+
+
+
 #taskbar {
   --tb-item-h: 36px;
   position: fixed;
@@ -20,13 +20,13 @@
   z-index: 9999;
 }
 
-/* Start button */
+
 #start-btn {
   font-family: "Press Start 2P", monospace;
   font-size: 7px;
   letter-spacing: 3px;
   padding: 0 18px 0 14px;
-  /* Fill the left end: cancel taskbar's 6px side padding, full height */
+  
   margin-left: -6px;
   align-self: stretch;
   background: linear-gradient(to bottom, #0050d8 0%, #fff 5%, #d0e8ff 15%, #006dff 100%);
@@ -49,7 +49,7 @@
   background: linear-gradient(to top, #0050d8 0%, #006dff 8%, #0050d8 100%);
 }
 
-/* System title in taskbar */
+
 .tb-title {
   font-family: "Press Start 2P", monospace;
   font-size: 6px;
@@ -65,8 +65,8 @@
   border-right: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-/* Open window buttons — the strip takes the free space and the
-   buttons shrink (down to icon-only) instead of being cut off */
+
+
 #tb-buttons {
   display: flex;
   align-items: center;
@@ -120,7 +120,7 @@
     0 0 2px rgba(255, 255, 255, 0.4);
 }
 
-/* Clock */
+
 #taskbar-clock {
   font-size: 8px;
   letter-spacing: 1px;
@@ -129,7 +129,7 @@
   flex-shrink: 0;
   min-width: 100px;
   padding: 0 14px 0 18px;
-  /* Fill the right end: cancel taskbar's 6px side padding, full height */
+  
   margin-right: -6px;
   align-self: stretch;
   display: flex;
@@ -142,23 +142,23 @@
   font-style: italic;
 }
 
-/* Narrower screens: drop the duplicate title first, then the
-   mini-player's seek bar and song text, so window buttons keep room */
+
+
 @media (max-width: 1100px) {
   .tb-title {
     display: none;
   }
 }
-/* #taskbar prefix: neomix-player.css loads after this file and sets
-   #tb-neomix-info to flex, so the hide needs the extra specificity */
+
+
 @media (max-width: 760px) {
   #taskbar #tb-nm-seek,
   #taskbar #tb-neomix-info {
     display: none;
   }
 }
-/* Phones: compact start button and clock, no volume slider
-   (phones use their own volume buttons) */
+
+
 @media (max-width: 700px) {
   #start-btn {
     padding: 0 12px 0 10px;

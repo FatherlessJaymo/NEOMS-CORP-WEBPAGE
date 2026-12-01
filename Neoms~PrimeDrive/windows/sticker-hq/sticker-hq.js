@@ -1,74 +1,116 @@
 /* ============================================================
-   STICKER HQ
-   Tray items fetched from Neoms~PrimeDrive/HTML/sticker-tray.html
-   Board persisted to localStorage.
+   STICKER HQ — Pokemon sprite picker
 ============================================================ */
 var STICKER_KEY = "neoms_sticker_board_v3";
+var DEX_KEY = "neoms_pokedex_v1";
+var DEX_URL = "https://pokeapi.co/api/v2/pokemon-species?limit=2000";
+var DEX_FALLBACK_COUNT = 1025; /* used if PokeAPI can't be reached (numbers only) */
+var ANIM_DIR = "https://assets.pokestats.gg/pokeapi/v1/pokemon/versions/generation-v/black-white/animated/";
+var STATIC_DIR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+var GRID_MAX = 150; /* sprites shown at once — search to narrow down */
+var POKE_STICKER_W = 96;
 var board = null;
+var pokedex = null;
 
 function initStickerTray() {
   board = document.getElementById("Sticker-Board");
-  var tray     = document.getElementById("Sticker-Tray");
   var clearBtn = document.getElementById("sticker-clear-btn");
-  var upload   = document.getElementById("Sticker-Upload");
+  var search   = document.getElementById("Poke-Search");
+  var shiny    = document.getElementById("Poke-Shiny");
+  var back     = document.getElementById("Poke-Back");
 
   if (clearBtn) clearBtn.addEventListener("click", function () {
     board.querySelectorAll(".Sticker").forEach(function (s) { s.remove(); });
     saveBoard(); updateStickerCount();
   });
-  if (upload) upload.addEventListener("change", function () {
-    var file = this.files[0]; if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function (e) { spawnSticker(e.target.result, 40 + Math.random() * 20, 35 + Math.random() * 20, null); };
-    reader.readAsDataURL(file); this.value = "";
-  });
+  if (search) search.addEventListener("input", renderPokeGrid);
+  if (shiny) shiny.addEventListener("change", renderPokeGrid);
+  if (back) back.addEventListener("change", renderPokeGrid);
 
-  fetch("Neoms~PrimeDrive/windows/sticker-hq/sticker-tray.html?nc=" + Date.now())
-    .then(function (r) { return r.text(); })
-    .then(function (html) {
-      var parser = new DOMParser();
-      var doc    = parser.parseFromString("<div>" + html + "</div>", "text/html");
-      if (!tray) return;
-      tray.innerHTML = '<input type="file" id="Sticker-Upload" accept="image/*" style="display:none"/>';
-      doc.querySelectorAll(".Tray-Sticker").forEach(function (el) {
-        var node = document.importNode(el, true);
-        wireTray(node, tray);
-        tray.appendChild(node);
-      });
-      appendUploadBtn(tray);
-      var newUp = document.getElementById("Sticker-Upload");
-      if (newUp) newUp.addEventListener("change", function () {
-        var file = this.files[0]; if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function (e) { spawnSticker(e.target.result, 40, 40, null); };
-        reader.readAsDataURL(file); this.value = "";
-      });
-    })
-    .catch(function () {
-      if (!tray) return;
-      tray.querySelectorAll(".Tray-Sticker").forEach(function (el) { wireTray(el, tray); });
-      appendUploadBtn(tray);
-    });
-
+  loadPokedex(renderPokeGrid);
   loadBoard();
   maybeEasterEgg();
 }
 
-function wireTray(div, tray) {
-  var src = div.getAttribute("data-src");
-  div.className = "tray-item"; div.style.cssText = "";
-  var img = div.querySelector("img");
-  if (img) { img.style.width = "42px"; img.style.height = "42px"; img.style.objectFit = "contain"; }
-  var lbl = div.querySelector("span");
-  if (lbl) lbl.className = "tray-label";
-  div.addEventListener("click", function () { spawnSticker(src, 35 + Math.random() * 30, 30 + Math.random() * 30, null); });
+function loadPokedex(done) {
+  if (pokedex) return done();
+  try {
+    var cached = JSON.parse(localStorage.getItem(DEX_KEY) || "null");
+    if (cached && cached.length) { pokedex = cached; return done(); }
+  } catch (e) {}
+
+  fetch(DEX_URL)
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      pokedex = j.results.map(function (s) {
+        return { id: parseInt(s.url.split("/").slice(-2)[0], 10), name: s.name };
+      }).sort(function (a, b) { return a.id - b.id; });
+      try { localStorage.setItem(DEX_KEY, JSON.stringify(pokedex)); } catch (e) {}
+      done();
+    })
+    .catch(function () {
+      pokedex = [];
+      for (var i = 1; i <= DEX_FALLBACK_COUNT; i++) pokedex.push({ id: i, name: "" });
+      done();
+    });
 }
 
-function appendUploadBtn(tray) {
-  var lbl = document.createElement("label");
-  lbl.className = "upload-btn"; lbl.htmlFor = "Sticker-Upload"; lbl.title = "Upload sticker";
-  lbl.innerHTML = '<span class="upload-icon">+</span><span class="tray-label">Upload</span>';
-  tray.appendChild(lbl);
+function spriteChain(id, isShiny, isBack) {
+  var sub = (isBack ? "back/" : "") + (isShiny ? "shiny/" : "");
+  return [
+    ANIM_DIR + sub + id + ".gif",
+    STATIC_DIR + sub + id + ".png",
+    STATIC_DIR + (isShiny ? "shiny/" : "") + id + ".png"
+  ];
+}
+
+function renderPokeGrid() {
+  var tray   = document.getElementById("Sticker-Tray");
+  var status = document.getElementById("Poke-Status");
+  if (!tray || !pokedex) return;
+  var q       = (document.getElementById("Poke-Search").value || "").trim().toLowerCase().replace(/^#/, "");
+  var isShiny = document.getElementById("Poke-Shiny").checked;
+  var isBack  = document.getElementById("Poke-Back").checked;
+
+  var matches = pokedex.filter(function (p) {
+    if (!q) return true;
+    if (/^\d+$/.test(q)) return String(p.id).indexOf(q) === 0;
+    return p.name.indexOf(q) !== -1;
+  });
+
+  tray.innerHTML = "";
+  matches.slice(0, GRID_MAX).forEach(function (p) { tray.appendChild(pokeTile(p, isShiny, isBack)); });
+
+  if (status) {
+    status.textContent = !matches.length ? "No Pokémon found."
+      : matches.length > GRID_MAX ? "Showing " + GRID_MAX + " of " + matches.length + " — search to narrow. Click to spawn."
+      : "Click to spawn. Drag anywhere. Hover × to remove.";
+  }
+}
+
+function pokeTile(p, isShiny, isBack) {
+  var label = p.name ? p.name.replace(/-/g, " ") : "#" + p.id;
+  var div = document.createElement("div");
+  div.className = "tray-item poke-item";
+  div.title = "#" + p.id + " " + label;
+
+  var chain = spriteChain(p.id, isShiny, isBack);
+  var step = 0;
+  var img = document.createElement("img");
+  img.alt = label; img.loading = "lazy"; img.draggable = false;
+  img.onerror = function () { if (++step < chain.length) img.src = chain[step]; };
+  img.src = chain[0];
+
+  var num = document.createElement("span");
+  num.className = "poke-num"; num.textContent = "#" + p.id;
+  var lbl = document.createElement("span");
+  lbl.className = "tray-label"; lbl.textContent = label;
+
+  div.appendChild(num); div.appendChild(img); div.appendChild(lbl);
+  div.addEventListener("click", function () {
+    spawnSticker(img.currentSrc || img.src, 35 + Math.random() * 30, 30 + Math.random() * 30, POKE_STICKER_W);
+  });
+  return div;
 }
 
 function spawnSticker(src, px, py, sizePx) {
@@ -90,7 +132,6 @@ function spawnSticker(src, px, py, sizePx) {
   el.addEventListener("mouseleave", function () { del.style.display = "none"; });
   del.addEventListener("click", function (e) { e.stopPropagation(); el.remove(); saveBoard(); updateStickerCount(); });
   el.appendChild(img); el.appendChild(del);
-  /* Pointer events: the same drag works for mouse, finger and pen */
   el.addEventListener("pointerdown", function (e) {
     if (e.target === del) return; e.preventDefault();
     var sx = e.clientX, sy = e.clientY, ol = parseFloat(el.style.left) || 0, ot = parseFloat(el.style.top) || 0;
@@ -107,7 +148,6 @@ function spawnSticker(src, px, py, sizePx) {
     function up(ev) {
       el.style.zIndex = 9000; saveBoard();
       document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
-      /* Touch has no hover: a tap (no drag) shows / hides the × */
       if (!moved && ev.pointerType !== "mouse") del.style.display = del.style.display === "block" ? "none" : "block";
     }
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);

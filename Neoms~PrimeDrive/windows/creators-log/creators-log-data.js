@@ -1,20 +1,5 @@
 /* ============================================================
    CREATOR'S LOG — DATA
-   The one source of truth for blog entries. Order in this list
-   doesn't matter — the log sorts by date when it renders.
-
-   Each entry has:
-     date  — "YYYY.MM.DD" (e.g. "2026.04.20")
-     tag   — UPDATE / NEWS / PATCH / NOTE  (matches filter chips)
-     title — entry title
-     body  — entry text. A blank line ("\n\n") starts a new
-             paragraph; web addresses become links automatically.
-     img   — OPTIONAL image path or URL, shown under the text.
-             Click it to view fullscreen.
-
-   Example:
-     { date: "2026.04.20", tag: "UPDATE", title: "Database v2",
-       body: "Migrated entries to JS array.\n\nFaster cold-load." }
 ============================================================ */
 var NEOMS_BLOG_DATA = [
   /* ---- 2026.11 ---- */

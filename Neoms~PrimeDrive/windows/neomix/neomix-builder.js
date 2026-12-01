@@ -1,19 +1,9 @@
 /* ============================================================
    NEOMIX — BUILDER (Studio Deck layout — 2-column)
-   The window shell HTML for the NeoMix music player.
-   The actual playback / YouTube logic lives in neomix-player.js.
-
-   LAYOUT — 2-column CSS grid inside a size container:
-     [ rail (playlist queue) | stage ]
-     stage: display → now playing → seek row → transport → controls
-   The rail shrinks to a number strip when the window is narrow
-   (see @container rules in neomix-player.css).
-   Exposed: window.buildNeomix
 ============================================================ */
 (function () {
   var NM = "Neoms~Universal-Fonts+Images/Icons/Neomix/";
 
-  /* Drawn transport icons (prev / next) — crisp at any size */
   var SVG_PREV =
     '<svg viewBox="0 0 24 24" class="neomix-ico" aria-hidden="true">' +
     '<rect x="5" y="5" width="2.5" height="14" rx="1"/>' +
@@ -45,8 +35,6 @@
       "</aside>" +
       /* === CENTER STAGE (id #neomix-body kept for the player script) === */
       '<main id="neomix-body">' +
-      /* Video — the iframe is moved in/out by neomixApplyVideoMode().
-         With video off, the cover art fallback shows instead. */
       '<div id="neomix-display">' +
       '<div class="neomix-live">CH-07 <span class="neomix-live-tag">BROADCASTING</span></div>' +
       '<div id="neomix-yt-target"></div>' +
@@ -60,7 +48,6 @@
       '<div id="neomix-song-name"><span class="nm-title-text">Loading...</span></div>' +
       '<div id="neomix-song-sub">Standby</div>' +
       "</div>" +
-      /* Seek row: current time — bar — duration */
       '<div class="neomix-seek-row">' +
       '<span id="neomix-time-cur">0:00</span>' +
       '<input type="range" id="neomix-seek-bar" value="0" min="0" max="100" title="Seek"/>' +
@@ -74,7 +61,6 @@
       "</button>" +
       '<button id="neomix-next" class="neomix-btn neomix-ibtn" title="Next">' + SVG_NEXT + "</button>" +
       "</div>" +
-      /* Row 2 — toggles + volume */
       '<div class="neomix-controls">' +
       '<button id="neomix-shuffle" class="neomix-btn neomix-toggle-btn" state="off" title="Shuffle">' +
       '<img src="' + NM + 'shuffle.gif" alt="" class="neomix-toggle-img" draggable="false"/>' +

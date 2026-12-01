@@ -1,6 +1,6 @@
-/* ============================================================
-   WINDOW MANAGER — strawbebby228-style window chrome(Glorous King or Queen)
-============================================================ */
+
+
+
 .win {
   position: absolute;
   min-width: 280px;
@@ -56,11 +56,11 @@
   animation: winClose 0.18s ease forwards;
 }
 
-/* Maximized = top of the page down to the taskbar. While a maximized
-   window is showing, the desktop layer is lifted over the top label
-   bar (9000) but stays under the taskbar (9999), which remains visible.
-   Windows are NOT moved in the DOM, so iframes (NeoMix video,
-   guestbook) don't reload. */
+
+
+
+
+
 body.win-max-active #desktop {
   z-index: 9500;
 }
@@ -80,7 +80,7 @@ body.win-max-active #desktop {
   display: none;
 }
 
-/* Title bar */
+
 .win-bar {
   display: flex;
   align-items: center;
@@ -115,7 +115,7 @@ body.win-max-active #desktop {
   font-family: "Press Start 2P", monospace;
 }
 
-/* Control buttons */
+
 .win-btns {
   display: flex;
   align-items: center;
@@ -157,7 +157,7 @@ body.win-max-active #desktop {
   font-size: 12px;
 }
 
-/* Window body */
+
 .win-body {
   flex: 1;
   overflow: hidden;
@@ -189,7 +189,7 @@ body.win-max-active #desktop {
   background: #071020;
 }
 
-/* Resize grip */
+
 .win-resize {
   position: absolute;
   bottom: 2px;
@@ -217,12 +217,12 @@ body.win-max-active #desktop {
   opacity: 1;
 }
 
-/* Touch: dragging the title bar or grip moves the window, not the page */
+
 .win-bar,
 .win-resize {
   touch-action: none;
 }
-/* Touch screens (tablets): a bigger, always-visible resize grip */
+
 @media (pointer: coarse) {
   .win-resize {
     width: 28px;
@@ -244,8 +244,8 @@ body.win-max-active #desktop {
   }
 }
 
-/* Split-screen snap preview (drag a window to an edge or corner).
-   Above the lifted desktop (9500), below the taskbar (9999). */
+
+
 #snap-preview {
   position: fixed;
   z-index: 9600;
@@ -256,8 +256,8 @@ body.win-max-active #desktop {
   box-shadow: 0 0 24px rgba(0, 109, 255, 0.45) inset;
 }
 
-/* Snap layouts flyout — hover a window's maximize button, or drag
-   a window to the top of the screen (window-manager.js) */
+
+
 #snap-flyout {
   position: fixed;
   z-index: 9700;
@@ -312,13 +312,13 @@ body.win-max-active #desktop {
   box-shadow: 0 0 8px rgba(0, 109, 255, 0.7);
 }
 
-/* ── Phones: every window fills the screen, like a phone app ──
-   Covers the top label bar, down to the taskbar (#desktop already
-   stops above it); syncMaxState lifts the desktop over the label bar
-   while a window is showing, as for maximized windows. !important
-   beats the inline left/top/width/height that openWin and dragging
-   set. Switch windows with the taskbar buttons. Width matches
-   MOBILE_MQ in window-manager.js. */
+
+
+
+
+
+
+
 @media (max-width: 700px) {
   .win,
   .win.maximized {

@@ -1,18 +1,8 @@
 /* ============================================================
    GAME CODES (Friend Codes)
-   Reads from NEOMS_FRIEND_CODES (defined in friend-codes-data.js).
-   Renders a card per entry plus auto-generated platform filter
-   chips derived from the unique `platform` values in the data.
-
-   Exposes:
-     window.buildFriendCodes() — called by window-manager router
-     window.initFriendCodes()  — called after window mounts
 ============================================================ */
 (function () {
 
-    /* Find this window's root .win element by walking up from a known node.
-       We need this so multiple Game Codes windows could in theory coexist
-       without clobbering each other's filter state. */
     function findRoot(node) {
         return node && node.closest ? node.closest(".win") : null;
     }
@@ -29,7 +19,6 @@
             return header + '<div class="fc-empty">// NO CODES YET</div>';
         }
 
-        /* Auto-derive platform list (preserving first-seen order) */
         var PLATFORMS = ["ALL"];
         list.forEach(function (e) {
             var p = (e.platform || "Other").trim() || "Other";
@@ -122,8 +111,6 @@
         });
     };
 
-    /* ---- Local helpers (avoid relying on window-manager's escapers
-       in case load order ever changes) ---- */
     function escHtml(s) {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }

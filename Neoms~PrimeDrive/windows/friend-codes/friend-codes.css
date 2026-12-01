@@ -1,6 +1,5 @@
 /* ============================================================
    FRIEND CODES — STYLES
-   Themed to match Creator's Log entry cards.
 ============================================================ */
 
 /* ---- Header / intro ---- */
@@ -69,7 +68,6 @@
   border-left-color: #006dff;
 }
 
-/* Left column: game name + code */
 .fc-card-text {
   flex: 1;
   min-width: 0;
@@ -117,7 +115,6 @@
   margin-top: 4px;
 }
 
-/* Right column: copy button */
 .fc-copy-btn {
   font-family: "Press Start 2P", monospace;
   font-size: 7px;
