@@ -21,10 +21,16 @@ var ICONS = [
     label: "Neoms~\nDatabase",
     img: "Neoms~Universal-Fonts+Images/Icons/Desktop/VM.jpg",
     url: "Neoms~Database/HTML/intake.html"
+  },
+  {
+    id: "wishlist",
+    label: "Steam\nWishlist",
+    img: "Neoms~Universal-Fonts+Images/Icons/App_Icons/Steam.png",
+    url: "https://store.steampowered.com/wishlist/id/Fatherless-/"
   }
 ];
 
-var ICON_POSITIONS_KEY = "neoms_icon_positions_v2";
+var ICON_POSITIONS_KEY = "neoms_icon_positions_v3";
 
 function loadIconPositions() {
   try {
@@ -99,15 +105,11 @@ function buildIcons() {
   var taken = {};
   var fixedStacks = false;
 
-<<<<<<< Updated upstream
-  ICONS.forEach(function (ic, i) {
-=======
   var sorted = ICONS.slice().sort(function (a, b) {
     return a.label.replace(/\n/g, " ").localeCompare(b.label.replace(/\n/g, " "), undefined, { sensitivity: "base" });
   });
 
   sorted.forEach(function (ic, i) {
->>>>>>> Stashed changes
     var el = document.createElement("div");
     el.className = "desk-icon";
     el.dataset.id = ic.id;
