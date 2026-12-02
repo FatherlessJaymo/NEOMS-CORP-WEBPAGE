@@ -45,7 +45,7 @@
         ],
         actions: [
             { label: "FLY", fn: "stormFly" },
-            { label: "WARP", fn: "stormWarp" },
+            { label: "SUMMON", fn: "stormWarp" },
             { label: "SPIN", fn: "stormSpin" }
         ]
     });
@@ -56,7 +56,6 @@
     var ATTACK_CHANCE = { auto: 0.35, hunt: 0.9 };
     var WEATHER_CHANCE = 0.04;
     var FLY_CHANCE = 0.35;
-    var WARP_CHANCE = 0.15;
     var DRIFT_SPEED = 70;
     var FLY_SPEED = 520;
     var BODY_UP = 95; // feet anchor -> body centre, at 2x
@@ -184,27 +183,6 @@
         } });
     }
 
-    // Rainbow beam out, then in somewhere else
-    function warp(x, y, done) {
-        if (x == null) {
-            var r = randomSpot();
-            x = r.x; y = r.y;
-        }
-        fx("beamout", pos.x, pos.y + 10);
-        setTimeout(function () {
-            sprite.style.visibility = "hidden";
-            setTimeout(function () {
-                moveTo(x, y);
-                fx("beamin", pos.x, pos.y + 10);
-                setTimeout(function () {
-                    sprite.style.visibility = "";
-                    idle();
-                    (done || unlock)();
-                }, 520);
-            }, 300);
-        }, 250);
-    }
-
     function spin() {
         play("dodge", { done: unlock });
     }
@@ -223,7 +201,22 @@
         var r = randomSpot();
         travel(r.x, r.y, true);
     });
-    var doWarp = act(function () { warp(); });
+    function summon() {
+        if (!root || busy) return false;
+        lock();
+        var spot = randomSpot();
+        sprite.style.visibility = "hidden";
+        moveTo(spot.x, spot.y);
+        var wasHidden = !on();
+        if (wasHidden) setChar("storm.show", true);
+        var beam = FX.anims.beamin;
+        fx("beamin", pos.x, pos.y, { done: unlock });
+        // Reveal Storm while the beam still surrounds her.
+        setTimeout(function () {
+            sprite.style.visibility = "";
+        }, (beam.frames.length - 5) * 1000 / beam.fps);
+        return true;
+    }
     var doSpin = act(function () { spin(); });
 
     /* ---------- Schedule ---------- */
@@ -236,11 +229,8 @@
         if (!on("fly")) return;
         var r = Math.random();
         lock();
-        if (r < WARP_CHANCE) warp();
-        else {
-            var p = randomSpot();
-            travel(p.x, p.y, r < WARP_CHANCE + FLY_CHANCE);
-        }
+        var p = randomSpot();
+        travel(p.x, p.y, r < FLY_CHANCE);
     }
 
     function schedule(range) {
@@ -251,19 +241,33 @@
     }
 
     /* ---------- Setup ---------- */
+    function effectAtlas() {
+        var frames = Object.assign({}, FX.frames);
+        // The source cells include transparent space below the effects.
+        // Shift their anchors together so the frames retain their alignment.
+        var padding = { bolt: 300, beamin: 156, tornadoin: 192, tornado: 192, tornadoout: 192 };
+        Object.keys(padding).forEach(function (name) {
+            FX.anims[name].frames.forEach(function (key) {
+                var frame = FX.frames[key].slice();
+                frame[5] -= padding[name];
+                frames[key] = frame;
+            });
+        });
+        return { src: FX.src.main, anims: FX.anims, frames: frames };
+    }
+
     function build() {
         var desktop = document.getElementById("desktop");
         if (!desktop || !ATLAS || !FX) return false;
         S = CharSprite(ATLAS, { fxClass: "storm-fx", spriteClass: "storm-sprite" });
-        FXS = CharSprite(FX, { fxClass: "storm-fx", spriteClass: "storm-sprite" });
-        FX.src = FX.src.main;
+        FXS = CharSprite(effectAtlas(), { fxClass: "storm-fx", spriteClass: "storm-sprite" });
         root = document.createElement("div");
         root.id = "desk-storm";
         sprite = document.createElement("a");
         sprite.className = "storm-sprite";
         sprite.href = "https://www.marvel.com/characters/storm-ororo-munroe";
         sprite.target = "_blank";
-        sprite.title = "Click: Spin / Double-click: Marvel profile / Right-click: Chars";
+        sprite.title = "Click: Spin / Double-click: Marvel profile / Right-click: Storm settings";
         sprite.setAttribute("aria-label", "Storm");
         root.appendChild(sprite);
         desktop.insertBefore(root, document.getElementById("icon-grid"));
@@ -272,7 +276,7 @@
     }
 
     window.stormFly = doFly;
-    window.stormWarp = doWarp;
+    window.stormWarp = summon;
     window.stormSpin = doSpin;
 
     // Internals for storm-attacks.js / storm-weather.js
@@ -287,7 +291,6 @@
         idle: idle,
         fx: fx,
         travel: travel,
-        warp: warp,
         moveTo: moveTo,
         bounds: bounds,
         bodyCenter: bodyCenter,
@@ -317,11 +320,7 @@
             clearTimeout(clickTimer);
             window.open(sprite.href, "_blank");
         });
-        sprite.addEventListener("contextmenu", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof openWin === "function") openWin("chars");
-        });
+        bindCharSettingsMenu(sprite, "STORM");
         document.addEventListener("charsettings", function (e) {
             if (e.detail.key === "storm.show") root.hidden = !e.detail.on;
             if (e.detail.key === "storm.outfit") applyOutfit();

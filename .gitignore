@@ -15,6 +15,9 @@ desktop.ini
 .idea/
 jsconfig.json
 
+# Local sprite tooling and source assets
+/tools/
+
 # Secrets
 .env
 .env.*

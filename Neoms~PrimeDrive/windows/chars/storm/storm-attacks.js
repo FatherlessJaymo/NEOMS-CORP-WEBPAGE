@@ -66,7 +66,7 @@
             R.faceToward(tc.x);
             R.play("summon", { done: R.unlock });
             setTimeout(function () {
-                var ground = el && el.isConnected ? R.toLocal({ x: 0, y: el.getBoundingClientRect().bottom }).y : tc.y + 40;
+                var ground = el && el.isConnected ? R.toLocal({ x: 0, y: el.getBoundingClientRect().bottom }).y : R.el().parentElement.clientHeight;
                 R.fx("bolt", tc.x, ground, { className: "storm-bolt" });
                 flash();
                 setTimeout(function () { hit(el, { x: tc.x, y: tc.y - 300 }, "The lightning", STRIKE_ODDS); }, 100);
@@ -95,19 +95,21 @@
         var endX = startX < tc.x ? b.x1 + 100 : b.x0 - 100;
         var ground = Math.min(b.y1, tc.y + 160);
         CharStickers.say("STORM conjured a TORNADO!");
-        R.travel(startX, ground - 20, true, function () {
+        R.travel(startX, ground, true, function () {
             R.faceToward(endX);
             R.play("spin");
-            var fromX = startX + R.face() * 90;
+            var origin = R.pos();
+            var fromX = origin.x;
+            ground = origin.y;
             R.fx("tornadoin", fromX, ground, { done: function () {
                 var t = R.fx("tornado", fromX, ground, { loop: true });
                 sweep(t, endX, ground, TORNADO_MS, function (st) {
                     hit(st, { x: R.toLocal(CharStickers.center(t.getBoundingClientRect())).x, y: ground + 200 }, "The tornado");
                 });
                 setTimeout(function () {
-                    var p = t.isConnected ? R.toLocal(CharStickers.center(t.firstChild.getBoundingClientRect())) : { x: endX, y: ground };
+                    var x = t.isConnected ? R.toLocal(t.getBoundingClientRect()).x : endX;
                     t.kill();
-                    R.fx("tornadoout", p.x, ground);
+                    R.fx("tornadoout", x, ground);
                 }, TORNADO_MS);
                 setTimeout(R.unlock, 900);
             } });

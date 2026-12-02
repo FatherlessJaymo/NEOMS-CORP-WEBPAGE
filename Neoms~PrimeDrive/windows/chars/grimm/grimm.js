@@ -289,7 +289,7 @@
         sprite.className = "grimm-sprite";
         sprite.href = "https://hollowknight.wiki/w/Troupe_Master_Grimm";
         sprite.target = "_blank";
-        sprite.title = "Click: Bow / Double-click: Hunter's Journal / Right-click: Chars";
+        sprite.title = "Click: Bow / Double-click: Hunter's Journal / Right-click: Grimm settings";
         sprite.setAttribute("aria-label", "Troupe Master Grimm");
         sprite.style.backgroundImage = "url('" + ATLAS.src + "')";
         root.appendChild(sprite);
@@ -347,11 +347,7 @@
             clearTimeout(clickTimer);
             window.open(sprite.href, "_blank");
         });
-        sprite.addEventListener("contextmenu", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof openWin === "function") openWin("chars");
-        });
+        bindCharSettingsMenu(sprite, "GRIMM");
         document.addEventListener("charsettings", function (e) {
             if (e.detail.key === "grimm.show") root.hidden = !e.detail.on;
         });

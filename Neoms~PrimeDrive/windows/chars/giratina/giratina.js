@@ -104,7 +104,7 @@
         link.id = "desk-giratina";
         link.href = "https://pokemondb.net/pokedex/giratina";
         link.target = "_blank";
-        link.title = "Click: Shadow Claw / Double-click: Pokédex / Right-click: Chars";
+        link.title = "Click: Shadow Claw / Double-click: Pokédex / Right-click: Giratina settings";
         sprite = document.createElement("span");
         sprite.className = "giratina-sprite";
         sprite.setAttribute("role", "img");
@@ -453,11 +453,7 @@
             if (flying) startle();
             else clickTimer = setTimeout(slash, DBL_MS);
         });
-        link.addEventListener("contextmenu", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof openWin === "function") openWin("chars");
-        });
+        bindCharSettingsMenu(link, "GIRATINA");
         document.addEventListener("charsettings", function (e) {
             if (e.detail.key === "giratina.mode") {
                 if (e.detail.on === "nap") {

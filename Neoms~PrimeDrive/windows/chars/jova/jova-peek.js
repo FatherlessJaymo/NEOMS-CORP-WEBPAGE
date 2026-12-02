@@ -33,7 +33,9 @@
         stage.setAttribute("aria-hidden", "true");
         img = document.createElement("img");
         img.alt = "";
+        img.title = "Right-click: Jova settings";
         img.src = FRAME_DIR + FRAMES[0];
+        bindCharSettingsMenu(img, "JOVA");
         stage.appendChild(img);
         document.body.appendChild(stage);
 

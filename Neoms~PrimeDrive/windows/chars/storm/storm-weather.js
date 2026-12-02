@@ -44,7 +44,7 @@
                         ground = R.toLocal({ x: 0, y: r.bottom }).y;
                     } else {
                         x = R.rand(80, area.clientWidth - 80);
-                        ground = R.rand(area.clientHeight * 0.5, area.clientHeight - 20);
+                        ground = area.clientHeight;
                     }
                     R.fx("bolt", x, ground, { className: "storm-bolt" });
                     if (typeof stormFlash === "function") stormFlash();
