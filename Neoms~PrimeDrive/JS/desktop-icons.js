@@ -16,7 +16,7 @@ var ICONS = [
   { id: "gallery", label: "Art\nGallery", img: FOLDER_IMG },
   { id: "etc", label: "Etc", img: ETC_IMG },
   { id: "friendcodes", label: "Game\nCodes", img: FOLDER_IMG },
-  { id: "pets", label: "Pets", img: FOLDER_IMG },
+  { id: "chars", label: "Chars", img: FOLDER_IMG },
   {
     id: "database",
     label: "Neoms~\nDatabase",
@@ -35,7 +35,9 @@ var ICON_POSITIONS_KEY = "neoms_icon_positions_v3";
 
 function loadIconPositions() {
   try {
-    return JSON.parse(localStorage.getItem(ICON_POSITIONS_KEY) || "{}");
+    var saved = JSON.parse(localStorage.getItem(ICON_POSITIONS_KEY) || "{}");
+    if (saved.pets && !saved.chars) saved.chars = saved.pets; // icon was renamed
+    return saved;
   } catch (e) {
     return {};
   }

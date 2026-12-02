@@ -2,6 +2,13 @@
    CREATOR'S LOG — DATA
 ============================================================ */
 var NEOMS_BLOG_DATA = [
+   /* ---- 2026.12 ---- */
+  {
+    date: "2026.12.01",
+    tag: "UPDATE",
+    title: "Giratina takes flight",
+    body: "The desktop Giratina roams around now.\n\n There's a 1 in 16 chance it shows up shiny.",
+    },
   /* ---- 2026.11 ---- */
   {
     date: "2026.11.21",

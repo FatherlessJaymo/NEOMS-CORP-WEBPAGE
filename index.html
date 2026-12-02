@@ -13,8 +13,9 @@
     <link rel="stylesheet" href="Neoms~PrimeDrive/CSS/desktop-icons.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/CSS/window-manager.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/CSS/taskbar.css" />
-    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/pets/jova/jova-peek.css" />
-    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/pets/giratina/giratina.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/jova/jova-peek.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/giratina/giratina.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/grimm/grimm.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/neomix/neomix-player.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/CSS/start-menu.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/creators-log/creators-log.css" />
@@ -28,7 +29,8 @@
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/badges/badges.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/etc/etc.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/wallpaper/wallpaper.css" />
-    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/pets/pets.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/chars.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/storm/storm.css" />
   </head>
   <body>
     <!-- ===== TOP LABEL BAR ===== -->
@@ -44,12 +46,6 @@
         id="Sticker-Board"
         style="position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: visible"></div>
 
-      <!-- Fav pokemon, just hanging out -->
-      <a id="desk-giratina" href="https://pokemondb.net/pokedex/giratina" target="_blank"
-        title="Click: Shadow Claw / Double-click: Pokédex"
-        ><span class="giratina-sprite" role="img" aria-label="Giratina"></span
-      ></a>
-
       <div class="icon-grid" id="icon-grid"></div>
     </div>
 
@@ -60,7 +56,7 @@
       <div class="ctx-item" onclick="openWin('guestbook');closeCtx()">Guest Book</div>
       <div class="ctx-sep"></div>
       <div class="ctx-item" onclick="openWin('wallpaper');closeCtx()">Change Wallpaper</div>
-      <div class="ctx-item" onclick="openWin('pets');closeCtx()">Pet Settings</div>
+      <div class="ctx-item" onclick="openWin('chars');closeCtx()">Chars Settings</div>
     </div>
 
     <!-- ===== START MENU ===== -->
@@ -118,6 +114,16 @@
               alt=""
               onerror="this.style.display='none'" />
             Badges
+          </div>
+          <div class="start-item" onclick="openWin('chars');closeStart()">
+            <img
+              class="start-item-icon"
+              src="Neoms~Universal-Fonts+Images/Icons/Desktop/Filled-Folder.jpg"
+              width="16"
+              height="16"
+              alt=""
+              onerror="this.style.display='none'" />
+            Chars
           </div>
           <div class="start-item" onclick="openWin('core');closeStart()">
             <img
@@ -178,16 +184,6 @@
               alt=""
               onerror="this.style.display='none'" />
             Neoms~Database
-          </div>
-          <div class="start-item" onclick="openWin('pets');closeStart()">
-            <img
-              class="start-item-icon"
-              src="Neoms~Universal-Fonts+Images/Icons/Desktop/Filled-Folder.jpg"
-              width="16"
-              height="16"
-              alt=""
-              onerror="this.style.display='none'" />
-            Pets
           </div>
           <div class="start-item" onclick="openWin('ranking');closeStart()">
             <img
@@ -262,7 +258,7 @@
     <script src="Neoms~PrimeDrive/windows/badges/badges.js"></script>
     <script src="Neoms~PrimeDrive/windows/etc/etc.js"></script>
     <script src="Neoms~PrimeDrive/windows/wallpaper/wallpaper.js"></script>
-    <script src="Neoms~PrimeDrive/windows/pets/pets.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/chars.js"></script>
     <script src="Neoms~PrimeDrive/windows/ranking/ranking-window.js"></script>
     <script src="Neoms~PrimeDrive/windows/art-gallery/art-gallery.js"></script>
     <script src="Neoms~PrimeDrive/windows/friend-codes/friend-codes.js"></script>
@@ -275,7 +271,19 @@
     <!-- 4) Desktop bootstrap -->
     <script src="Neoms~PrimeDrive/JS/desktop-icons.js"></script>
     <script src="Neoms~PrimeDrive/JS/desktop-core.js"></script>
-    <script src="Neoms~PrimeDrive/windows/pets/jova/jova-peek.js"></script>
-    <script src="Neoms~PrimeDrive/windows/pets/giratina/giratina.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/char-stickers.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/char-sprite.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/jova/jova-peek.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/giratina/giratina.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/giratina/giratina-specials.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/grimm/grimm-atlas.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/grimm/grimm.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/grimm/grimm-attacks.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/grimm/grimm-duel.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/storm/storm-atlas.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/storm/storm-fx.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/storm/storm.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/storm/storm-attacks.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/storm/storm-weather.js"></script>
   </body>
 </html>

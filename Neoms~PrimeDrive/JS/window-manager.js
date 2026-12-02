@@ -23,7 +23,7 @@ var WIN_DEFS = {
     etc: { title: "ETC / OTHER SITES", w: 440, h: 360, icon: "etc", iconImg: ETC_IMG },
     wallpaper: { title: "WALLPAPER SETTINGS", w: 360, h: 280, icon: "wallpaper", iconImg: FOLDER_IMG },
     friendcodes: { title: "GAME CODES", w: 480, h: 480, icon: "friendcodes", iconImg: FOLDER_IMG },
-    pets: { title: "PETS", w: 380, h: 420, icon: "pets", iconImg: FOLDER_IMG }
+    chars: { title: "CHARS", w: 380, h: 420, icon: "chars", iconImg: FOLDER_IMG }
 };
 
 /* ---- Icon image lookup ---- */
@@ -39,7 +39,7 @@ var WIN_ICONS = {
     etc: ETC_IMG,
     wallpaper: FOLDER_IMG,
     friendcodes: FOLDER_IMG,
-    pets: FOLDER_IMG
+    chars: FOLDER_IMG
 };
 
 function iconImg(id) {
@@ -396,8 +396,8 @@ function buildContent(id) {
         case "friendcodes":
             fn = window.buildFriendCodes;
             break;
-        case "pets":
-            fn = window.buildPets;
+        case "chars":
+            fn = window.buildChars;
             break;
     }
     if (typeof fn === "function") return fn();

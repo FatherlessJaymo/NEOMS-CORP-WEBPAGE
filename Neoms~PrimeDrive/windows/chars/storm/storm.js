@@ -1,0 +1,335 @@
+/* ============================================================
+   STORM — Ororo Munroe desktop char (Marvel Cosmic Invasion sprites)
+============================================================ */
+(function () {
+    if (typeof charsRegister === "function") charsRegister({
+        name: "STORM",
+        order: 3,
+        choices: [
+            {
+                key: "storm.mode",
+                label: "MODE",
+                def: "auto",
+                options: [
+                    { value: "auto", label: "AUTO", hint: "Drifts around, sometimes attacks" },
+                    { value: "calm", label: "CALM", hint: "Floats and flies, never attacks" },
+                    { value: "hunt", label: "HUNT", hint: "Hunts stickers constantly" },
+                    { value: "rest", label: "REST", hint: "Hovers in place" }
+                ]
+            },
+            {
+                key: "storm.outfit",
+                label: "OUTFIT",
+                def: "classic",
+                options: [
+                    { value: "classic", label: "CLASSIC", hint: "Classic black costume" },
+                    { value: "wakanda", label: "WAKANDA", hint: "White Wakandan Queen costume" },
+                    { value: "random", label: "RANDOM", hint: "A random costume each visit" }
+                ]
+            }
+        ],
+        toggles: [
+            { key: "storm.show", label: "Show on desktop" },
+            { key: "storm.fly", label: "Fly around" },
+            { key: "storm.click", label: "Spin on click" },
+            { key: "storm.hunt", label: "Attack stickers" },
+            { key: "storm.slice", label: "Can slice stickers (deletes them)" },
+            { key: "storm.weather", label: "Storm event (darkens the desktop)" }
+        ],
+        specials: [
+            { label: "STRIKE", call: "stormAttack('strike')" },
+            { label: "BLAST", call: "stormAttack('blast')" },
+            { label: "TORNADO", call: "stormAttack('tornado')" },
+            { label: "GUST", call: "stormAttack('gust')" },
+            { label: "STORM", call: "stormWeather()" }
+        ],
+        actions: [
+            { label: "FLY", fn: "stormFly" },
+            { label: "WARP", fn: "stormWarp" },
+            { label: "SPIN", fn: "stormSpin" }
+        ]
+    });
+
+    var ATLAS = window.STORM_ATLAS, FX = window.STORM_FX;
+    var FIRST_MOVE = [6, 12];
+    var MOVE_DELAY = { auto: [8, 16], calm: [8, 16], hunt: [4, 8], rest: [25, 45] };
+    var ATTACK_CHANCE = { auto: 0.35, hunt: 0.9 };
+    var WEATHER_CHANCE = 0.04;
+    var FLY_CHANCE = 0.35;
+    var WARP_CHANCE = 0.15;
+    var DRIFT_SPEED = 70;
+    var FLY_SPEED = 520;
+    var BODY_UP = 95; // feet anchor -> body centre, at 2x
+    var EDGE = 80;
+    var DBL_MS = 250;
+
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var root, sprite, anim, clickTimer, S, FXS;
+    var facing = 1;
+    var busy = false;
+    var pos = { x: 0, y: 0 };
+    var outfit = "classic";
+
+    function rand(min, max) {
+        return min + Math.random() * (max - min);
+    }
+
+    function on(action) {
+        if (typeof charOn !== "function") return true;
+        return charOn("storm.show") && (!action || charOn("storm." + action));
+    }
+
+    function mode() {
+        return typeof charGet === "function" ? charGet("storm.mode", "auto") : "auto";
+    }
+
+    /* ---------- Drawing ---------- */
+    function applyOutfit() {
+        var pick = typeof charGet === "function" ? charGet("storm.outfit", "classic") : "classic";
+        outfit = pick === "random" ? (Math.random() < 0.5 ? "classic" : "wakanda") : pick;
+        if (sprite) sprite.style.backgroundImage = "url('" + ATLAS.src[outfit] + "')";
+    }
+
+    function play(name, opts) {
+        opts = opts || {};
+        if (!opts.face) opts.face = facing;
+        if (anim) anim();
+        anim = S.animate(sprite, name, opts);
+    }
+
+    function idle() {
+        play("idle");
+    }
+
+    // Effect from storm-fx.png at desktop coordinates
+    function fx(name, x, y, opts) {
+        opts = opts || {};
+        if (!opts.face) opts.face = facing;
+        return FXS.fx(area(), name, x, y, opts);
+    }
+
+    /* ---------- Position ---------- */
+    function area() {
+        return root.parentElement;
+    }
+
+    function bounds() {
+        var a = area();
+        return { x0: EDGE, x1: a.clientWidth - EDGE, y0: 230, y1: a.clientHeight - 20 };
+    }
+
+    function clampPt(x, y) {
+        var b = bounds();
+        return { x: Math.max(b.x0, Math.min(b.x1, x)), y: Math.max(b.y0, Math.min(b.y1, y)) };
+    }
+
+    function moveTo(x, y, ms, ease) {
+        var p = clampPt(x, y);
+        root.style.transition = ms ? "left " + ms + "ms " + (ease || "ease-in-out") + ", top " + ms + "ms " + (ease || "ease-in-out") : "none";
+        root.style.left = p.x + "px";
+        root.style.top = p.y + "px";
+        pos = p;
+        return p;
+    }
+
+    function randomSpot() {
+        var b = bounds();
+        return { x: rand(b.x0, b.x1), y: rand(b.y0, b.y1) };
+    }
+
+    function bodyCenter() {
+        var a = area().getBoundingClientRect();
+        return { x: a.left + pos.x, y: a.top + pos.y - BODY_UP };
+    }
+
+    function toLocal(pt) {
+        var a = area().getBoundingClientRect();
+        return { x: pt.x - a.left, y: pt.y - a.top };
+    }
+
+    function faceToward(x) {
+        facing = x < pos.x ? -1 : 1;
+    }
+
+    /* ---------- Moves ---------- */
+    function lock() {
+        busy = true;
+    }
+
+    function unlock() {
+        busy = false;
+        root.style.transition = "none";
+        idle();
+    }
+
+    // Slow drift (float) or fast flight to x,y; done() runs on arrival (still locked)
+    function travel(x, y, fast, done) {
+        var p = clampPt(x, y);
+        var dist = Math.sqrt(Math.pow(p.x - pos.x, 2) + Math.pow(p.y - pos.y, 2));
+        faceToward(p.x);
+        if (dist < 20) return (done || unlock)();
+        if (!fast) {
+            var ms = Math.max(1200, dist / DRIFT_SPEED * 1000);
+            play("float");
+            moveTo(p.x, p.y, ms, "cubic-bezier(.37,0,.63,1)");
+            return setTimeout(done || unlock, ms);
+        }
+        var fms = Math.max(350, dist / FLY_SPEED * 1000);
+        play("flystart", { done: function () {
+            play("fly");
+            moveTo(p.x, p.y, fms, "cubic-bezier(.5,0,.3,1)");
+            setTimeout(function () {
+                play("flyend", { done: done || unlock });
+            }, fms);
+        } });
+    }
+
+    // Rainbow beam out, then in somewhere else
+    function warp(x, y, done) {
+        if (x == null) {
+            var r = randomSpot();
+            x = r.x; y = r.y;
+        }
+        fx("beamout", pos.x, pos.y + 10);
+        setTimeout(function () {
+            sprite.style.visibility = "hidden";
+            setTimeout(function () {
+                moveTo(x, y);
+                fx("beamin", pos.x, pos.y + 10);
+                setTimeout(function () {
+                    sprite.style.visibility = "";
+                    idle();
+                    (done || unlock)();
+                }, 520);
+            }, 300);
+        }, 250);
+    }
+
+    function spin() {
+        play("dodge", { done: unlock });
+    }
+
+    /* ---------- Public actions ---------- */
+    function act(fn) {
+        return function () {
+            if (busy || !on()) return false;
+            lock();
+            fn.apply(null, arguments);
+            return true;
+        };
+    }
+
+    var doFly = act(function () {
+        var r = randomSpot();
+        travel(r.x, r.y, true);
+    });
+    var doWarp = act(function () { warp(); });
+    var doSpin = act(function () { spin(); });
+
+    /* ---------- Schedule ---------- */
+    function tick() {
+        if (document.hidden || busy || !on()) return;
+        var m = mode();
+        if (m === "rest") return;
+        if (m !== "calm" && on("weather") && Math.random() < WEATHER_CHANCE && typeof stormWeather === "function" && stormWeather()) return;
+        if (m !== "calm" && on("hunt") && Math.random() < (ATTACK_CHANCE[m] || 0) && typeof stormAttack === "function" && stormAttack()) return;
+        if (!on("fly")) return;
+        var r = Math.random();
+        lock();
+        if (r < WARP_CHANCE) warp();
+        else {
+            var p = randomSpot();
+            travel(p.x, p.y, r < WARP_CHANCE + FLY_CHANCE);
+        }
+    }
+
+    function schedule(range) {
+        setTimeout(function () {
+            tick();
+            schedule(MOVE_DELAY[mode()] || MOVE_DELAY.auto);
+        }, rand(range[0], range[1]) * 1000);
+    }
+
+    /* ---------- Setup ---------- */
+    function build() {
+        var desktop = document.getElementById("desktop");
+        if (!desktop || !ATLAS || !FX) return false;
+        S = CharSprite(ATLAS, { fxClass: "storm-fx", spriteClass: "storm-sprite" });
+        FXS = CharSprite(FX, { fxClass: "storm-fx", spriteClass: "storm-sprite" });
+        FX.src = FX.src.main;
+        root = document.createElement("div");
+        root.id = "desk-storm";
+        sprite = document.createElement("a");
+        sprite.className = "storm-sprite";
+        sprite.href = "https://www.marvel.com/characters/storm-ororo-munroe";
+        sprite.target = "_blank";
+        sprite.title = "Click: Spin / Double-click: Marvel profile / Right-click: Chars";
+        sprite.setAttribute("aria-label", "Storm");
+        root.appendChild(sprite);
+        desktop.insertBefore(root, document.getElementById("icon-grid"));
+        applyOutfit();
+        return true;
+    }
+
+    window.stormFly = doFly;
+    window.stormWarp = doWarp;
+    window.stormSpin = doSpin;
+
+    // Internals for storm-attacks.js / storm-weather.js
+    window.stormAPI = {
+        BODY_UP: BODY_UP,
+        isFree: function () { return !busy && on() && sprite.style.visibility !== "hidden"; },
+        on: on,
+        mode: mode,
+        lock: lock,
+        unlock: unlock,
+        play: play,
+        idle: idle,
+        fx: fx,
+        travel: travel,
+        warp: warp,
+        moveTo: moveTo,
+        bounds: bounds,
+        bodyCenter: bodyCenter,
+        toLocal: toLocal,
+        pos: function () { return pos; },
+        face: function (f) { if (f) facing = f; return facing; },
+        faceToward: faceToward,
+        rand: rand,
+        el: function () { return root; }
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+        if (!build()) return;
+        var b = bounds();
+        moveTo(b.x0 + 260, b.y1 - 40);
+        idle();
+        root.hidden = !on();
+
+        sprite.addEventListener("click", function (e) {
+            e.preventDefault();
+            clearTimeout(clickTimer);
+            if (!on("click")) return;
+            clickTimer = setTimeout(doSpin, DBL_MS);
+        });
+        sprite.addEventListener("dblclick", function (e) {
+            e.preventDefault();
+            clearTimeout(clickTimer);
+            window.open(sprite.href, "_blank");
+        });
+        sprite.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof openWin === "function") openWin("chars");
+        });
+        document.addEventListener("charsettings", function (e) {
+            if (e.detail.key === "storm.show") root.hidden = !e.detail.on;
+            if (e.detail.key === "storm.outfit") applyOutfit();
+        });
+        window.addEventListener("resize", function () {
+            if (!busy) moveTo(pos.x, pos.y);
+        });
+
+        if (!reduceMotion) schedule(FIRST_MOVE);
+    });
+})();

@@ -2,6 +2,13 @@
    JOVA PEEK
 ============================================================ */
 (function () {
+    if (typeof charsRegister === "function") charsRegister({
+        name: "JOVA",
+        order: 4,
+        toggles: [{ key: "jova.peek", label: "Peek from the bottom" }],
+        actions: [{ label: "PEEK", fn: "jovaPeek" }]
+    });
+
     var FRAME_DIR = "Neoms~Universal-Fonts+Images/Creator/frames/";
     var FRAMES = ["jova_001.png", "jova_002.png", "jova_003.png", "jova_004.png", "jova_005.png"];
 
@@ -65,7 +72,7 @@
 
     function schedule(range) {
         setTimeout(function () {
-            if (!document.hidden && (typeof petOn !== "function" || petOn("jova.peek"))) peek();
+            if (!document.hidden && (typeof charOn !== "function" || charOn("jova.peek"))) peek();
             schedule(DELAY);
         }, rand(range[0], range[1]) * 1000);
     }

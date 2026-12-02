@@ -1,0 +1,243 @@
+/* ============================================================
+   GIRATINA — STYLES
+============================================================ */
+#desk-giratina {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 8px;
+  line-height: 0;
+  cursor: pointer;
+  animation: giratina-float 4s ease-in-out infinite;
+}
+.giratina-sprite {
+  --scale: 2;
+  --cell-w: 124px;
+  --cell-h: 84px;
+  --row: 0;
+  --col: 0;
+  display: block;
+  width: calc(var(--cell-w) * var(--scale));
+  height: calc(var(--cell-h) * var(--scale));
+  background: url("../../../../Neoms~Universal-Fonts+Images/Chars/giratina-pmd.png") no-repeat;
+  background-size: calc(var(--cell-w) * 8 * var(--scale)) calc(var(--cell-h) * 10 * var(--scale));
+  background-position: calc(var(--col) * var(--cell-w) * -1 * var(--scale)) calc(var(--row) * var(--cell-h) * -1 * var(--scale));
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 8px rgba(0, 20, 80, 0.6));
+  transition: filter 0.3s;
+}
+#desk-giratina.shiny .giratina-sprite {
+  background-image: url("../../../../Neoms~Universal-Fonts+Images/Chars/giratina-pmd-shiny.png");
+}
+#desk-giratina.sleeping {
+  animation-play-state: paused;
+}
+#desk-giratina.flying .giratina-sprite {
+  filter: drop-shadow(0 10px 14px rgba(0, 10, 40, 0.7)) drop-shadow(0 0 8px rgba(150, 40, 200, 0.5));
+}
+#desk-giratina.hunting .giratina-sprite {
+  filter: drop-shadow(0 6px 10px rgba(0, 10, 40, 0.7)) drop-shadow(0 0 10px rgba(230, 40, 60, 0.75))
+    drop-shadow(0 0 4px rgba(255, 200, 60, 0.6));
+}
+#desk-giratina:hover .giratina-sprite {
+  filter: drop-shadow(0 0 6px rgba(230, 40, 40, 0.8)) drop-shadow(0 0 12px rgba(255, 200, 60, 0.5));
+}
+/* Shiny */
+#desk-giratina.shiny::before,
+#desk-giratina.shiny::after {
+  content: "\2726";
+  position: absolute;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff6b0;
+  text-shadow: 0 0 6px #ffd84a;
+  pointer-events: none;
+  animation: giratina-sparkle 2.4s ease-in-out infinite;
+}
+#desk-giratina.shiny::before {
+  top: 4px;
+  left: 2px;
+}
+#desk-giratina.shiny::after {
+  right: 6px;
+  bottom: 14px;
+  font-size: 9px;
+  animation-delay: 1.2s;
+}
+@keyframes giratina-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(90deg);
+  }
+}
+@keyframes giratina-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+/* Special attacks */
+.gira-portal {
+  position: absolute;
+  z-index: 2;
+  width: 190px;
+  height: 64px;
+  margin: -32px 0 0 -95px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #000 0 38%, #1a0526 52%, rgba(120, 30, 170, 0.7) 66%, transparent 72%);
+  box-shadow: 0 0 26px rgba(150, 40, 210, 0.8), inset 0 0 18px rgba(230, 40, 60, 0.5);
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.35s;
+  overflow: hidden;
+}
+.gira-portal::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(230, 40, 60, 0.45) 25%, transparent 32% 52%, rgba(255, 200, 60, 0.35) 57%, transparent 64%);
+  animation: gira-swirl 0.9s linear infinite;
+}
+.gira-portal.open {
+  transform: scale(1);
+  opacity: 1;
+}
+@keyframes gira-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.gira-clone {
+  position: absolute;
+  z-index: 3;
+  line-height: 0;
+  pointer-events: none;
+}
+.gira-clone {
+  animation: gira-flicker 0.35s steps(2) infinite;
+}
+.gira-clone .giratina-sprite {
+  filter: sepia(1) hue-rotate(225deg) saturate(3.5) brightness(1.25) drop-shadow(0 0 2px #e6b3ff)
+    drop-shadow(0 0 10px rgba(170, 60, 255, 0.95));
+}
+@keyframes gira-flicker {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+.gira-clone.shiny .giratina-sprite {
+  background-image: url("../../../../Neoms~Universal-Fonts+Images/Chars/giratina-pmd-shiny.png");
+}
+.gira-clone.merging .giratina-sprite {
+  transition: opacity 0.5s;
+  opacity: 0;
+}
+.gira-xslash {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.gira-xslash::before,
+.gira-xslash::after {
+  content: "";
+  position: absolute;
+  left: -90px;
+  top: -5px;
+  width: 180px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ff3040 20%, #ffd84a 50%, #ff3040 80%, transparent);
+  box-shadow: 0 0 14px rgba(255, 60, 60, 0.9);
+  animation: gira-xslash 0.7s ease-out forwards;
+}
+.gira-xslash::before {
+  --a: 45deg;
+}
+.gira-xslash::after {
+  --a: -45deg;
+  animation-delay: 0.06s;
+}
+@keyframes gira-xslash {
+  0% {
+    transform: rotate(var(--a)) scaleX(0);
+    opacity: 1;
+  }
+  35% {
+    transform: rotate(var(--a)) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) scaleX(1.1);
+    opacity: 0;
+  }
+}
+/* Distortion World */
+.gira-distort-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  animation: gira-distort-hue 3.5s ease-in-out forwards;
+}
+html.gira-distort .desk-icon {
+  animation: gira-wobble 0.6s ease-in-out infinite alternate;
+}
+html.gira-distort .win {
+  animation: gira-tilt 1.2s ease-in-out infinite alternate;
+}
+html.gira-distort .Sticker {
+  animation: gira-wobble 0.45s ease-in-out infinite alternate-reverse;
+}
+@keyframes gira-distort-hue {
+  0%,
+  100% {
+    backdrop-filter: hue-rotate(0deg);
+  }
+  20%,
+  80% {
+    backdrop-filter: hue-rotate(160deg) saturate(1.6) contrast(1.15);
+  }
+  50% {
+    backdrop-filter: hue-rotate(220deg) saturate(2) contrast(1.25) invert(0.12);
+  }
+}
+@keyframes gira-wobble {
+  from {
+    rotate: -7deg;
+    translate: 0 -3px;
+  }
+  to {
+    rotate: 7deg;
+    translate: 0 3px;
+  }
+}
+@keyframes gira-tilt {
+  from {
+    rotate: -1.2deg;
+  }
+  to {
+    rotate: 1.2deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk-giratina,
+  #desk-giratina.shiny::before,
+  #desk-giratina.shiny::after {
+    animation: none;
+  }
+}
+

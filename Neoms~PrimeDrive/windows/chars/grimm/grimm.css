@@ -1,0 +1,49 @@
+/* ============================================================
+   GRIMM — STYLES
+============================================================ */
+#desk-grimm,
+.grimm-fx {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#desk-grimm {
+  z-index: 2;
+}
+.grimm-fx {
+  z-index: 3;
+}
+.grimm-sprite {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+#desk-grimm .grimm-sprite {
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+  transition: filter 0.3s;
+}
+#desk-grimm .grimm-sprite:hover {
+  filter: drop-shadow(0 0 6px rgba(255, 60, 90, 0.85)) drop-shadow(0 0 14px rgba(255, 30, 60, 0.5));
+}
+.grimm-fx .grimm-sprite {
+  pointer-events: none;
+}
+.grimm-flame {
+  filter: drop-shadow(0 0 8px rgba(255, 60, 90, 0.9));
+}
+/* Big-attack screen tint */
+.grimm-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, rgba(180, 20, 40, 0.35), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.grimm-stage.on {
+  opacity: 1;
+}
