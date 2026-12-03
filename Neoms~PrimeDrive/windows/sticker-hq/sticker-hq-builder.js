@@ -12,7 +12,9 @@
             '<div class="poke-controls">' +
             '<label class="poke-toggle"><input type="checkbox" id="Enemy-Auto" /> RANDOM SPAWNS</label>' +
             '<button class="copy-btn" id="Enemy-Spawn" type="button">SPAWN RANDOM</button>' +
-            '<button class="copy-btn" id="Enemy-Goon" type="button">SPAWN GOON</button>' +
+            (window.ENEMY_TYPES || []).map(function (t) {
+                return '<button class="copy-btn enemy-spawn-btn" data-enemy="' + t.key + '" type="button">SPAWN ' + t.label + "</button>";
+            }).join("") +
             '</div><div class="poke-controls">' +
             '<input type="text" id="Poke-Search" class="poke-search" placeholder="NAME OR DEX #" autocomplete="off" spellcheck="false" />' +
             '<select id="Poke-Gen" class="poke-gen" title="Generation">' +

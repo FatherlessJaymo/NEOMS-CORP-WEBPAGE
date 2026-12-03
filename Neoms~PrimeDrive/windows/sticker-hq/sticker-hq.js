@@ -27,7 +27,7 @@ var randomSpawns = false;
 var enemyTimer;
 var MAX_RANDOM_ENEMIES = 4;
 var RANDOM_ENEMY_LIFETIME = 45000;
-var GOON_CHANCE = 0.3; /* share of random spawns that are Symbiote Goons */
+var SPRITE_ENEMY_CHANCE = 0.35; /* share of random spawns that are animated enemies (Goon, Sentinel...) instead of Pokémon */
 var ENEMY_SPAWN_KEY = "neoms_enemy_spawns_v1";
 var randomEnemyDeck = [];
 var lastRandomEnemy;
@@ -52,8 +52,11 @@ function initStickerTray() {
   document.getElementById("Enemy-Spawn").addEventListener("click", function () {
     spawnRandomEnemy(false);
   });
-  document.getElementById("Enemy-Goon").addEventListener("click", function () {
-    if (typeof spawnGoon === "function") spawnGoon(null, false);
+  tray.closest(".poke-wrap").querySelectorAll(".enemy-spawn-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var type = ENEMY_TYPES.find(function (t) { return t.key === btn.dataset.enemy; });
+      if (type) type.spawn(null, false);
+    });
   });
 
   if (clearBtn) clearBtn.addEventListener("click", function () {
@@ -265,7 +268,11 @@ function pickRandomEnemy() {
 
 function spawnRandomEnemy(temporary) {
   if (temporary && board.querySelectorAll("[data-temporary]").length >= MAX_RANDOM_ENEMIES) return;
-  if (Math.random() < GOON_CHANCE && typeof spawnGoon === "function" && spawnGoon(null, temporary)) return;
+  var types = window.ENEMY_TYPES || [];
+  if (types.length && Math.random() < SPRITE_ENEMY_CHANCE) {
+    var type = types[Math.floor(Math.random() * types.length)];
+    if (type.spawn(null, temporary)) return;
+  }
   spawnEnemy(pickRandomEnemy(), temporary);
 }
 
