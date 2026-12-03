@@ -228,6 +228,7 @@
         flying = true;
         mode = m;
         if (!posing) draw(moveRow());
+        if (m === MODES.hunt && window.CharGFX) CharGFX.atClient("flight", center(link.getBoundingClientRect()));
         link.classList.add("flying");
         link.classList.toggle("hunting", m === MODES.hunt);
         link.style.transition = "left " + secs + "s " + m.ease[0] + ", top " + secs + "s " + m.ease[1];

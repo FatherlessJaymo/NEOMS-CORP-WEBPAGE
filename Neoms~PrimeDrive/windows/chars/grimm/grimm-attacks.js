@@ -17,6 +17,10 @@
 
     var G, stage;
 
+    function gfx(name, x, y, opts) {
+        if (window.CharGFX) CharGFX.at(name, x, y, opts);
+    }
+
     function feet(x, y) {
         return { x: x, y: y + BODY_UP };
     }
@@ -100,6 +104,8 @@
                 G.moveTo(land.x, land.y, DIVE_MS, "ease-in");
                 setTimeout(function () {
                     G.fx("burst", t.x, t.y);
+                    gfx("landdust", land.x, land.y);
+                    gfx("nova", t.x, t.y);
                     hit(el, { x: t.x, y: t.y - 260 }, "Grimm's spiral dive", BIG_ODDS);
                     G.play("recover", { done: done });
                 }, DIVE_MS);
@@ -115,6 +121,7 @@
         G.teleport(start.x, start.y, function () {
             G.faceToward(tc.x);
             G.dashFx();
+            gfx("dashdust", start.x - s * 30, start.y, { face: -s });
             G.play("swoop");
             G.moveTo(tc.x - s * 260, start.y, SWOOP_MS, "cubic-bezier(.5,0,.5,1)");
             setTimeout(function () { hit(el, { x: start.x, y: tc.y }, "Grimm's cape swoop"); }, SWOOP_MS / 2);
@@ -273,6 +280,7 @@
                 var p = G.pos();
                 G.fx("burst", p.x, p.y - BODY_UP);
                 G.fx("smoke", p.x, p.y - BODY_UP);
+                gfx("nova", p.x, p.y - BODY_UP);
                 G.play("stagger", { done: function () {
                     G.play("roar");
                     setTimeout(G.unlock, 900);

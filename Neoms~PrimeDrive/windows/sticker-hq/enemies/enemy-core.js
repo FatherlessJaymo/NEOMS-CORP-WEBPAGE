@@ -69,6 +69,8 @@
         el.appendChild(body);
         el.appendChild(del);
         b.appendChild(el);
+        var shadow = window.CharGFX && CharGFX.on(el, def.shadow || "shadow", W / 2, H - 4, { loop: true });
+        if (shadow) el.insertBefore(shadow, body);
 
         var st = { busy: true, dead: false, gen: 0, face: Math.random() < 0.5 ? -1 : 1, stop: null };
         var E = { el: el, body: body, sprite: sprite, board: b, st: st, def: def, rand: rand, toBoard: toBoard, charCenter: charCenter };
@@ -150,7 +152,25 @@
                     setTimeout(api.unlock, GRAB_HOLD_MS);
                 } else api.play(t.name === "GRIMM" ? "evade" : "hit", { done: api.unlock });
             }
+            E.gfxClient(def.spark || "hit", charCenter(api));
             CharStickers.say("The " + def.name + "'s " + move + " hit " + t.name + "!");
+        };
+
+        // Shared effects (char-gfx.js): at a board point, at a screen point, or riding on the enemy
+        E.gfx = function (name, x, y, opts) {
+            return window.CharGFX ? CharGFX.at(name, x, y, opts) : null;
+        };
+        E.gfxClient = function (name, pt, opts) {
+            return window.CharGFX ? CharGFX.atClient(name, pt, opts) : null;
+        };
+        E.gfxOn = function (name, x, y, opts) {
+            return window.CharGFX ? CharGFX.on(el, name, x, y, opts) : null;
+        };
+
+        // Speech bubble over its head for a moment
+        E.bubble = function (name) {
+            var bub = E.gfxOn(name, W / 2, -6, { loop: name !== "alert" });
+            if (bub && name !== "alert") setTimeout(bub.kill, 1200);
         };
 
         E.fx = function (name, x, y, opts) {
@@ -220,6 +240,8 @@
                 st.busy = true;
                 var n = E.nearest();
                 if (n) st.face = n.dx < 0 ? -1 : 1;
+                if (!!n !== !!st.aggro) E.bubble(n ? "alert" : "huh");
+                st.aggro = !!n;
                 if (n) def.act(E, n);
                 else if (Math.random() < 0.5) E.wander();
                 else E.free();

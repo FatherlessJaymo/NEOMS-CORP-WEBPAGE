@@ -16,6 +16,10 @@
 
     var R;
 
+    function gfx(name, x, y, opts) {
+        if (window.CharGFX) CharGFX.at(name, x, y, opts);
+    }
+
     function target(el) {
         if (el && el.isConnected) return R.toLocal(CharStickers.center(el.getBoundingClientRect()));
         var b = R.bounds();
@@ -170,6 +174,8 @@
         CharStickers.say("STORM conjured BALL LIGHTNING!");
         R.travel(tc.x + s * 130, tc.y + R.BODY_UP - 30, true, function () {
             R.faceToward(tc.x);
+            var c = R.toLocal(R.bodyCenter());
+            gfx("chargeblue", c.x + R.face() * 30, c.y + 20);
             R.play("orb", { done: R.unlock });
             setTimeout(function () {
                 flash();
@@ -190,6 +196,8 @@
                     R.moveTo(t.x, t.y + R.BODY_UP - 20, 360, "ease-in");
                     setTimeout(function () {
                         hit(el, { x: t.x - s * 100, y: t.y - 200 }, "Storm's dive", STRIKE_ODDS);
+                        gfx("landdust", t.x, t.y + R.BODY_UP - 20);
+                        gfx("jumpdust", t.x, t.y + R.BODY_UP - 20);
                         R.play("airland", { done: function () { R.play("land", { done: R.unlock }); } });
                     }, 360);
                 } });
@@ -201,7 +209,10 @@
         var tc = target(el);
         CharStickers.say("STORM unleashed a WIND BURST!");
         R.travel(tc.x + side() * 110, tc.y + R.BODY_UP, true, function () {
+            var c = R.toLocal(R.bodyCenter());
+            gfx("charge", c.x, c.y);
             R.play("chargestart", { done: function () {
+                gfx("flight", c.x, c.y + R.BODY_UP - 10);
                 R.play("charged", { done: R.unlock });
                 setTimeout(function () {
                     var c = R.toLocal(R.bodyCenter());
@@ -222,6 +233,7 @@
             R.play("sprint", { done: R.unlock });
             var from = R.pos();
             setTimeout(function () {
+                gfx("dashdust", from.x, from.y, { face: -s });
                 R.moveTo(tc.x - s * 260, from.y, DASH_MS, "cubic-bezier(.5,0,.5,1)");
                 setTimeout(function () {
                     hit(el, { x: from.x, y: from.y - R.BODY_UP }, "Storm's hurricane dash");

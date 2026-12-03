@@ -183,9 +183,11 @@
         }
         var fms = Math.max(350, dist / FLY_SPEED * 1000);
         play("flystart", { done: function () {
+            if (window.CharGFX) CharGFX.at("flight", pos.x, pos.y);
             play("fly");
             moveTo(p.x, p.y, fms, "cubic-bezier(.5,0,.3,1)");
             setTimeout(function () {
+                if (window.CharGFX) CharGFX.at("landdust", p.x, p.y);
                 play("flyend", { done: done || unlock });
             }, fms);
         } });

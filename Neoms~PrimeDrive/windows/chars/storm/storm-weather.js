@@ -47,6 +47,7 @@
                         ground = area.clientHeight;
                     }
                     R.fx("bolt", x, ground, { className: "storm-bolt" });
+                    if (window.CharGFX) CharGFX.at("zapline", x, ground - 20);
                     if (typeof stormFlash === "function") stormFlash();
                     if (st && R.on("hunt")) {
                         setTimeout(function () {

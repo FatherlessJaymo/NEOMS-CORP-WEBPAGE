@@ -42,10 +42,12 @@
         var c = E.toBoard(t.c), f = E.feet();
         var side = f.x < c.x ? -1 : 1;
         E.play("jumpstart", { done: function () {
+            E.gfx("jumpdust", f.x, f.y);
             E.play("jump");
             E.setFeet(c.x + side * 90, c.y + 60, 520, "ease-out");
             E.body.animate([{ translate: "0 0" }, { translate: "0 -110px", offset: 0.45 }, { translate: "0 0" }], { duration: 520 });
             E.later(function () {
+                E.gfx("landdust", E.feet().x, E.feet().y);
                 E.play("jumpland", { done: E.free });
                 if (E.inMelee(t)) E.flinch(t, "pounce");
             }, 520);
@@ -62,6 +64,7 @@
         walkSpeed: 90,
         walkMax: 280,
         melee: [170, 100],
+        spark: "focus",
 
         enter: function (E) {
             var entrance = Math.random() < 0.5 ? "spawn" : "jarspawn";
@@ -82,10 +85,15 @@
         },
 
         hurt: function (E, kind, dx, dy, who) {
+            if (E.st.stars) E.st.stars.kill();
+            E.st.stars = null;
             if (kind === "slice") {
                 E.st.dead = true;
                 E.el.classList.remove("Sticker");
                 E.st.face = dx > 0 ? -1 : 1;
+                var c = E.toBoard(E.bodyCenter());
+                E.gfx("goo", c.x, c.y);
+                E.gfx("goochunks", c.x, c.y - 20);
                 E.play("kd", { done: function () { E.play("down"); } });
                 setTimeout(function () { E.remove(500); }, 1100);
                 CharStickers.say(who + " defeated the Symbiote Goon!");
@@ -98,8 +106,14 @@
                 E.setFeet(f.x + dx / len * dist, f.y + dy / len * dist * 0.5, KNOCK_MS, "cubic-bezier(.2,.8,.3,1)");
                 E.play("kd", { done: function () {
                     E.play("kdfall", { done: function () {
+                        E.gfx("landdust", E.feet().x, E.feet().y);
+                        E.st.stars = E.gfxOn("stagger", E.el.offsetWidth / 2, E.el.offsetHeight - 60, { loop: true });
                         E.play("bounce", { done: function () {
-                            E.play("getup", { done: E.free });
+                            E.play("getup", { done: function () {
+                                if (E.st.stars) E.st.stars.kill();
+                                E.st.stars = null;
+                                E.free();
+                            } });
                         } });
                     } });
                 } });
@@ -113,8 +127,13 @@
         drag: {
             hold: "grabbed",
             drop: function (E) {
+                if (E.st.stars) E.st.stars.kill();
+                E.st.stars = null;
                 E.play("fall");
-                E.later(function () { E.play("land", { done: E.free }); }, 250);
+                E.later(function () {
+                    E.gfx("landdust", E.feet().x, E.feet().y);
+                    E.play("land", { done: E.free });
+                }, 250);
             }
         }
     };

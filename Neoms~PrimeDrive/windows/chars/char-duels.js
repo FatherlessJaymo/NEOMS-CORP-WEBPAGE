@@ -157,8 +157,15 @@
         setTimeout(function () { el.remove(); }, ms);
     }
 
+    var SPARK = { GIRATINA: "cosmic", GRIMM: "fire", STORM: "electric", HELA: "sonic" };
+
+    function gfx(name, x, y) {
+        if (window.CharGFX) CharGFX.at(name, x, y);
+    }
+
     // Visuals where an attack lands
     function attackEffect(desktop, f, attack, x, y) {
+        if (window.CharGFX) CharGFX.spark(SPARK[f.name], x, y);
         if (f.name === "GIRATINA") {
             if (attack.type === "zone") {
                 effectAt(desktop, attack.effect, x, y, 720, { "--wind-diameter": "200px", "--field-size": "190px" });
@@ -195,6 +202,7 @@
         var stop = reach[f.name] * 0.7;
         if (dist <= stop) return;
         var k = (dist - stop) / dist;
+        if (!reduce) gfx(attack.vanish ? "swap" : "dodgedust", x, y + (attack.vanish ? 0 : 60));
         if (attack.vanish && !reduce) {
             var sinkOut = f.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
             await sinkOut.finished;
@@ -257,6 +265,7 @@
                 setup++;
                 f.el.classList.add("char-dueling");
                 f.index = i;
+                if (!reduce) gfx("alert", positions[i].x - area.left, positions[i].y - area.top - 80);
             });
             for (var round = 0; round < 3; round++) {
                 if (fighters.some(function (f) { return f.el.hidden; })) return;
@@ -310,6 +319,8 @@
             var winner = fighters[fighters[0].wins > fighters[1].wins ? 0 : 1];
             var defeated = fighters[1 - winner.index];
             pose(defeated, "defeat", defeated.dir);
+            if (window.CharGFX && !reduce) CharGFX.ko(positions[defeated.index].x - area.left + defeated.x,
+                positions[defeated.index].y - area.top + defeated.y);
             CharStickers.say(winner.name + " defeated " + defeated.name + "!");
             await pushBack(defeated, true);
             if (defeated.name === "STORM" || defeated.name === "HELA") await wait(reduce ? 750 : 260);
@@ -334,6 +345,7 @@
                 f.el.classList.remove("char-dueling");
                 var recover = f.fade && recoveries[f.name];
                 if (f.fade) f.fade.cancel();
+                if (recover && window.CharGFX) CharGFX.atClient("regen", f.api.bodyCenter ? f.api.bodyCenter() : CharStickers.center(f.el.getBoundingClientRect()));
                 if (recover) playSeq(f.api, recover[Math.floor(Math.random() * recover.length)], f.api.unlock);
                 else f.api.unlock();
             });

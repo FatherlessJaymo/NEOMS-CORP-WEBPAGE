@@ -219,10 +219,12 @@
         var ms = Math.max(350, Math.abs(toX - pos.x) / DASH_SPEED * 1000);
         play("windup", { done: function () {
             dashFx();
+            if (window.CharGFX) CharGFX.at("dashdust", pos.x - facing * 30, pos.y, { face: facing });
             fx("dashtrail", pos.x - facing * 90, pos.y - 60);
             play("lance");
             moveTo(toX, pos.y, ms, "cubic-bezier(.5,0,.3,1)");
             setTimeout(function () {
+                if (window.CharGFX) CharGFX.at("stopdust", pos.x + facing * 20, pos.y, { face: facing });
                 play("slide", { done: unlock });
             }, ms);
         } });

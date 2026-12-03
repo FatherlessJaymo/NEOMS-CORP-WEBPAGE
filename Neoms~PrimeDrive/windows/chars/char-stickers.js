@@ -39,7 +39,12 @@
         return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
     }
 
+    function gfx(el, kind, move) {
+        if (window.CharGFX) CharGFX.impact(el, kind, move);
+    }
+
     function knock(el, dx, dy, move) {
+        gfx(el, "knock", move);
         if (el.onCharHit) return el.onCharHit("knock", dx, dy, move);
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
         var dist = rand(KNOCK_DIST[0], KNOCK_DIST[1]);
@@ -64,6 +69,7 @@
     }
 
     function shake(el, move) {
+        gfx(el, "shake", move);
         if (el.onCharHit) return el.onCharHit("shake", 0, 0, move);
         var img = el.querySelector("img");
         if (el.animate) el.animate(
@@ -78,6 +84,7 @@
     }
 
     function slice(el, dx, move) {
+        gfx(el, "slice", move);
         if (el.onCharHit) return el.onCharHit("slice", dx || 0, 0, move);
         var img = el.querySelector("img");
         if (!img) return;

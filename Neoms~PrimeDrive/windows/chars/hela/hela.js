@@ -162,6 +162,7 @@
             play("crows");
             moveTo(p.x, p.y, fms, "cubic-bezier(.45,0,.35,1)");
             setTimeout(function () {
+                if (window.CharGFX) CharGFX.at("flamegreen", pos.x, pos.y);
                 play("appear", { done: done || unlock });
             }, fms);
         } });

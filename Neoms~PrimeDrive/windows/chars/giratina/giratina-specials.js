@@ -493,6 +493,7 @@
         api.face(0);
         api.pose([["wings", DISTORT_MS]]);
         api.say("The desktop was dragged into the DISTORTION WORLD!");
+        if (window.CharGFX) CharGFX.atClient("warp", api.center(G().getBoundingClientRect()));
         var veil = document.createElement("div");
         veil.className = "gira-distort-veil";
         document.body.appendChild(veil);

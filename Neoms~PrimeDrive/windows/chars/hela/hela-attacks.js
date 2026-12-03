@@ -15,6 +15,16 @@
 
     var H;
 
+    function gfx(name, x, y, opts) {
+        if (window.CharGFX) CharGFX.at(name, x, y, opts);
+    }
+
+    // Green energy gathering in her raised hand
+    function chargeHand() {
+        var p = H.pos();
+        gfx("chargegreen", p.x + H.face() * 50, p.y - H.BODY_UP - 40);
+    }
+
     function target(el) {
         if (el && el.isConnected) return H.toLocal(CharStickers.center(el.getBoundingClientRect()));
         var b = H.bounds();
@@ -98,6 +108,7 @@
         H.travel(tc.x + s * 320, tc.y + H.BODY_UP, true, function () {
             H.faceToward(tc.x);
             H.play("fenrir", { done: H.unlock });
+            gfx("flamegreen", H.pos().x + H.face() * 40, H.pos().y);
             setTimeout(function () {
                 var f = H.face(), p = H.pos();
                 var from = { x: p.x + f * 60, y: p.y - H.BODY_UP + 30 };
@@ -115,6 +126,7 @@
         H.travel(tc.x + s * 300, tc.y + H.BODY_UP, true, function () {
             H.faceToward(tc.x);
             H.play("punish", { done: H.unlock });
+            chargeHand();
             setTimeout(function () {
                 var p = H.pos(), f = H.face();
                 var from = { x: p.x + f * 50, y: p.y - H.BODY_UP - 40 };
@@ -136,6 +148,7 @@
         H.travel(tc.x + s * 320, tc.y + H.BODY_UP, true, function () {
             H.faceToward(tc.x);
             H.play("barrage", { done: H.unlock });
+            chargeHand();
             BARRAGE_THROWS.forEach(function (ms) {
                 setTimeout(function () {
                     var p = H.pos(), f = H.face();
@@ -181,6 +194,7 @@
             H.play("aoe", { done: H.unlock });
             setTimeout(function () {
                 var c = H.toLocal(H.bodyCenter());
+                gfx("nova", c.x, c.y);
                 CharStickers.list(true).forEach(function (st) {
                     var p = target(st);
                     if (Math.hypot(p.x - c.x, p.y - c.y) <= BURST_RADIUS) hit(st, c, "The death burst", STRONG_ODDS);

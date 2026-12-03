@@ -77,14 +77,10 @@ window.SENTINEL_FX = {
     "MissilesExplosionUnused_12":[1089,425,90,72,42,69],
     "MissilesExplosionUnused_13":[1181,425,80,64,41,68],
     "MissilesExplosionUnused_14":[1263,425,64,38,27,65],
-    "SmokeCloudactiveUnused_00":[0,549,87,87,42,45],
-    "SmokeCloudstartendUnused_00":[0,638,43,43,22,22],
-    "SmokeElectricityactiveUnused_00":[0,683,81,79,42,40],
-    "SmokeElectricitystartendUnused_00":[0,764,39,38,22,19],
-    "TrapActiveUnused_00":[0,804,17,30,10,15],
-    "TrapActiveUnused_01":[19,804,25,27,15,11],
-    "TrapActiveUnused_02":[46,804,22,22,9,9],
-    "TrapEndUnused_00":[0,836,13,17,7,8]
+    "TrapActiveUnused_00":[0,549,17,30,10,15],
+    "TrapActiveUnused_01":[19,549,25,27,15,11],
+    "TrapActiveUnused_02":[46,549,22,22,9,9],
+    "TrapEndUnused_00":[0,581,13,17,7,8]
   },
   anims: {
     "blast":{"frames":["Attackairimpactblast_00","Attackairimpactblast_01","Attackairimpactblast_02","Attackairimpactblast_03","Attackairimpactblast_04","Attackairimpactblast_05","Attackairimpactblast_06","Attackairimpactblast_07","Attackairimpactblast_08","Attackairimpactblast_09","Attackairimpactblast_10","Attackairimpactblast_11","Attackairimpactblast_12","Attackairimpactblast_13","Attackairimpactblast_14"],"fps":20,"loop":false,"face":1},
@@ -92,10 +88,6 @@ window.SENTINEL_FX = {
     "zap":{"frames":["LaserImpact_00","LaserImpact_01","LaserImpact_02","LaserImpact_03","LaserImpact_04","LaserImpact_05","LaserImpact_06","LaserImpact_07","LaserImpact_08","LaserImpact_09","LaserImpact_10","LaserImpact_11","LaserImpact_12","LaserImpact_13","LaserImpact_14","LaserImpact_15","LaserImpact_16","LaserImpact_17","LaserImpact_18","LaserImpact_19","LaserImpact_20","LaserImpact_21","LaserImpact_22","LaserImpact_23","LaserImpact_24","LaserImpact_25","LaserImpact_26","LaserImpact_27","LaserImpact_28","LaserImpact_29","LaserImpact_30","LaserImpact_31"],"fps":30,"loop":false,"face":1},
     "missile":{"frames":["MissilesActiveUnused_00"],"fps":1,"loop":true,"face":1},
     "boom":{"frames":["MissilesExplosionUnused_00","MissilesExplosionUnused_01","MissilesExplosionUnused_02","MissilesExplosionUnused_03","MissilesExplosionUnused_04","MissilesExplosionUnused_05","MissilesExplosionUnused_06","MissilesExplosionUnused_07","MissilesExplosionUnused_08","MissilesExplosionUnused_09","MissilesExplosionUnused_10","MissilesExplosionUnused_11","MissilesExplosionUnused_12","MissilesExplosionUnused_13","MissilesExplosionUnused_14"],"fps":18,"loop":false,"face":1},
-    "smoke":{"frames":["SmokeCloudactiveUnused_00"],"fps":1,"loop":false,"face":1},
-    "smokepuff":{"frames":["SmokeCloudstartendUnused_00"],"fps":1,"loop":false,"face":1},
-    "spark":{"frames":["SmokeElectricityactiveUnused_00"],"fps":1,"loop":false,"face":1},
-    "sparkpuff":{"frames":["SmokeElectricitystartendUnused_00"],"fps":1,"loop":false,"face":1},
     "trap":{"frames":["TrapActiveUnused_00","TrapActiveUnused_01","TrapActiveUnused_02"],"fps":10,"loop":true,"face":1},
     "trapend":{"frames":["TrapEndUnused_00"],"fps":1,"loop":false,"face":1}
   }
