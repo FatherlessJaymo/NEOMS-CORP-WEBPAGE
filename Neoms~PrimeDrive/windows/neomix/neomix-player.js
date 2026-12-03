@@ -337,7 +337,6 @@ window.onYouTubeIframeAPIReady = function () {
           var pl = neomixYtPlayer.getPlaylist();
           var idx = neomixYtPlayer.getPlaylistIndex();
           if (pl && idx >= pl.length - 1) neomixYtPlayer.playVideoAt(0);
-          else neomixYtPlayer.nextVideo();
         }
         clearInterval(neomixStatusInterval);
         neomixStatusInterval = setInterval(neomixUpdateStatus, 500);
@@ -498,6 +497,7 @@ function initNeomixTaskbar() {
   var tbTitle = document.getElementById("tb-neomix-title");
   var tbSub = document.getElementById("tb-neomix-sub");
   var tbSeeking = false;
+  var tbVolSliding = false;
 
   function installImg(btn, file, alt) {
     if (!btn) return;
@@ -537,11 +537,18 @@ function initNeomixTaskbar() {
       tbSeeking = false;
     });
   }
-  if (tbVol)
+  if (tbVol) {
+    tbVol.addEventListener("pointerdown", function () {
+      tbVolSliding = true;
+    });
     tbVol.addEventListener("input", function () {
       neomixSetFill(this);
       if (neomixYtPlayer) neomixYtPlayer.setVolume(parseInt(this.value, 10));
     });
+    tbVol.addEventListener("pointerup", function () {
+      tbVolSliding = false;
+    });
+  }
   neomixSetFill(tbSeek);
   neomixSetFill(tbVol);
 
@@ -557,7 +564,7 @@ function initNeomixTaskbar() {
       tbSeek.value = cur;
       neomixSetFill(tbSeek);
     }
-    if (!neomixIsVolSliding && tbVol && neomixYtPlayer.getVolume) {
+    if (!neomixIsVolSliding && !tbVolSliding && tbVol && neomixYtPlayer.getVolume) {
       tbVol.value = neomixYtPlayer.getVolume();
       neomixSetFill(tbVol);
     }

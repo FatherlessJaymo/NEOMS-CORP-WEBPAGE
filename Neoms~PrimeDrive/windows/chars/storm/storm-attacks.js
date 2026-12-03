@@ -2,7 +2,10 @@
    STORM — sticker attacks
 ============================================================ */
 (function () {
-    var PICK = [["strike", 0.3], ["blast", 0.25], ["tornado", 0.2], ["gust", 0.25]];
+    var PICK = [["strike", 0.14], ["blast", 0.12], ["tornado", 0.1], ["gust", 0.12], ["slash", 0.12],
+        ["blades", 0.1], ["orb", 0.1], ["dive", 0.08], ["burst", 0.06], ["dash", 0.06]];
+    var BURST_RADIUS = 190;
+    var DASH_MS = 650;
     var ODDS = { slice: 0.1, knock: 0.6 };
     var STRIKE_ODDS = { slice: 0.2, knock: 0.65 };
     var SUMMON_MS = 600;      // arms raised -> bolt lands
@@ -22,7 +25,7 @@
     function hit(el, from, move, odds) {
         if (!el || !el.isConnected || !R.on("hunt")) return;
         var s = target(el);
-        CharStickers.hit(el, s.x - from.x, s.y - from.y, { odds: odds || ODDS, slice: R.on("slice"), move: move });
+        CharStickers.hit(el, s.x - from.x, s.y - from.y, { odds: odds || ODDS, slice: R.on("slice"), hunt: R.mode() === "hunt", move: move });
     }
 
     function side() {
@@ -126,6 +129,7 @@
             setTimeout(function () {
                 var f = R.face(), p = R.pos();
                 var from = { x: p.x + f * 80, y: p.y - R.BODY_UP };
+                R.fx("gustin", from.x, from.y);
                 var g = R.fx("gustfly", from.x, from.y, { loop: true });
                 sweep(g, from.x + f * 700, from.y, GUST_MS, function (st) {
                     hit(st, { x: from.x, y: from.y }, "The wind gust");
@@ -139,8 +143,98 @@
         });
     }
 
+    /* ---------- Close-range moves ---------- */
+    // Fly beside the sticker, play a move and land hits at the given times (ms)
+    function closeMove(el, gap, anim, hits, say, move) {
+        var tc = target(el), s = side();
+        CharStickers.say(say);
+        R.travel(tc.x + s * gap, tc.y + R.BODY_UP, true, function () {
+            R.faceToward(tc.x);
+            R.play(anim, { done: R.unlock });
+            hits.forEach(function (ms) {
+                setTimeout(function () { hit(el, R.toLocal(R.bodyCenter()), move); }, ms);
+            });
+        });
+    }
+
+    function windSlash(el) {
+        closeMove(el, 150, "windslash", [260], "STORM used WIND SLASH!", "Storm's wind slash");
+    }
+
+    function windBlades(el) {
+        closeMove(el, 170, "windblades", [200, 420], "STORM sent out WIND BLADES!", "A wind blade");
+    }
+
+    function ballLightning(el) {
+        var tc = target(el), s = side();
+        CharStickers.say("STORM conjured BALL LIGHTNING!");
+        R.travel(tc.x + s * 130, tc.y + R.BODY_UP - 30, true, function () {
+            R.faceToward(tc.x);
+            R.play("orb", { done: R.unlock });
+            setTimeout(function () {
+                flash();
+                hit(el, R.toLocal(R.bodyCenter()), "Ball lightning", STRIKE_ODDS);
+            }, 300);
+        });
+    }
+
+    function diveBomb(el) {
+        var tc = target(el), s = side();
+        CharStickers.say("STORM dove from the sky!");
+        R.travel(tc.x - s * 200, tc.y + R.BODY_UP - 230, true, function () {
+            R.faceToward(tc.x);
+            R.play("jump", { done: function () {
+                R.play("airstart", { done: function () {
+                    R.play("dive");
+                    var t = target(el && el.isConnected ? el : null);
+                    R.moveTo(t.x, t.y + R.BODY_UP - 20, 360, "ease-in");
+                    setTimeout(function () {
+                        hit(el, { x: t.x - s * 100, y: t.y - 200 }, "Storm's dive", STRIKE_ODDS);
+                        R.play("airland", { done: function () { R.play("land", { done: R.unlock }); } });
+                    }, 360);
+                } });
+            } });
+        });
+    }
+
+    function windBurst(el) {
+        var tc = target(el);
+        CharStickers.say("STORM unleashed a WIND BURST!");
+        R.travel(tc.x + side() * 110, tc.y + R.BODY_UP, true, function () {
+            R.play("chargestart", { done: function () {
+                R.play("charged", { done: R.unlock });
+                setTimeout(function () {
+                    var c = R.toLocal(R.bodyCenter());
+                    CharStickers.list(true).forEach(function (st) {
+                        var p = target(st);
+                        if (Math.hypot(p.x - c.x, p.y - c.y) <= BURST_RADIUS) hit(st, c, "The wind burst");
+                    });
+                }, 250);
+            } });
+        });
+    }
+
+    function hurricaneDash(el) {
+        var tc = target(el), s = side();
+        CharStickers.say("STORM tore through in a HURRICANE DASH!");
+        R.travel(tc.x + s * 320, tc.y + R.BODY_UP, true, function () {
+            R.faceToward(tc.x);
+            R.play("sprint", { done: R.unlock });
+            var from = R.pos();
+            setTimeout(function () {
+                R.moveTo(tc.x - s * 260, from.y, DASH_MS, "cubic-bezier(.5,0,.5,1)");
+                setTimeout(function () {
+                    hit(el, { x: from.x, y: from.y - R.BODY_UP }, "Storm's hurricane dash");
+                }, DASH_MS / 2);
+            }, 120);
+        });
+    }
+
     /* ---------- Entry ---------- */
-    var MOVES = { strike: strike, blast: blast, tornado: tornado, gust: gust };
+    var MOVES = {
+        strike: strike, blast: blast, tornado: tornado, gust: gust, slash: windSlash, blades: windBlades,
+        orb: ballLightning, dive: diveBomb, burst: windBurst, dash: hurricaneDash
+    };
 
     function pick() {
         var r = Math.random();

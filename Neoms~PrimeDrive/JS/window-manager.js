@@ -16,7 +16,7 @@ var WIN_DEFS = {
     neomix: { title: "NEOMIX PLAYER", w: 480, h: 420, icon: "neomix", iconImg: NEOMIX_IMG },
     core: { title: "CORE DIRECTIVE", w: 440, h: 420, icon: "core", iconImg: FOLDER_IMG },
     guestbook: { title: "GUEST BOOK", w: 500, h: 480, icon: "guestbook", iconImg: FOLDER_IMG },
-    sticker: { title: "STICKER.HQ", w: 520, h: 460, icon: "sticker", iconImg: FOLDER_IMG },
+    sticker: { title: "ENEMY HQ", w: 520, h: 460, icon: "sticker", iconImg: FOLDER_IMG },
     badges: { title: "NEOMS BADGES", w: 500, h: 420, icon: "badges", iconImg: FOLDER_IMG },
     ranking: { title: "RANKING VIEWER", w: 560, h: 500, icon: "ranking", iconImg: FOLDER_IMG },
     gallery: { title: "ART GALLERY", w: 560, h: 500, icon: "gallery", iconImg: FOLDER_IMG },
@@ -178,6 +178,7 @@ function minWin(id) {
         if (tbBtns[id]) tbBtns[id].classList.add("active");
     } else {
         w.el.style.display = "none";
+        w.el.classList.remove("focused");
         w.minimized = true;
         document.querySelectorAll(".tb-btn").forEach(function (b) {
             b.classList.remove("active");

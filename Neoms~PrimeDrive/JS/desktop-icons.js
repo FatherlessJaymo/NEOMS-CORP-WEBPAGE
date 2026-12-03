@@ -10,7 +10,7 @@ var ICONS = [
   { id: "neomix", label: "NeoMix", img: NEOMIX_IMG },
   { id: "core", label: "Core\nDirective", img: FOLDER_IMG },
   { id: "guestbook", label: "Guest\nBook", img: FOLDER_IMG },
-  { id: "sticker", label: "Sticker\nHQ", img: FOLDER_IMG },
+  { id: "sticker", label: "Enemy\nHQ", img: FOLDER_IMG },
   { id: "badges", label: "Badges", img: FOLDER_IMG },
   { id: "ranking", label: "Rankings", img: FOLDER_IMG },
   { id: "gallery", label: "Art\nGallery", img: FOLDER_IMG },

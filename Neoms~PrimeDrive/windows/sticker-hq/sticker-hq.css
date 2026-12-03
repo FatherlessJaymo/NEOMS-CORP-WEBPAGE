@@ -44,6 +44,19 @@
 .poke-item img { width:64px; height:64px; object-fit:contain; image-rendering: pixelated; }
 .poke-item .tray-label { text-transform: uppercase; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .poke-num { position:absolute; top:3px; left:4px; font-size:5px; color:#354a5f; }
+.Enemy > img {
+  image-rendering: pixelated;
+  animation: enemy-idle 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes enemy-idle {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Enemy > img { animation: none; }
+}
 .Sticker img[src*="pokestats"], .Sticker img[src*="PokeAPI"] { image-rendering: pixelated; border-radius: 0 !important; }
 
 .upload-btn {

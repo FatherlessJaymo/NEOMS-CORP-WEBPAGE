@@ -22,17 +22,39 @@ var GENS = [ /* last national dex # of each gen */
 ];
 var board = null;
 var pokedex = null;
-var trayReady = false;
+var readyTray;
+var randomSpawns = false;
+var enemyTimer;
+var MAX_RANDOM_ENEMIES = 4;
+var RANDOM_ENEMY_LIFETIME = 45000;
+var GOON_CHANCE = 0.3; /* share of random spawns that are Symbiote Goons */
+var ENEMY_SPAWN_KEY = "neoms_enemy_spawns_v1";
+var randomEnemyDeck = [];
+var lastRandomEnemy;
 
 function initStickerTray() {
-  if (trayReady) return;
-  trayReady = true;
+  var tray = document.getElementById("Sticker-Tray");
+  if (!tray || readyTray === tray) return;
+  readyTray = tray;
   board = document.getElementById("Sticker-Board");
   var clearBtn = document.getElementById("sticker-clear-btn");
   var search   = document.getElementById("Poke-Search");
   var shiny    = document.getElementById("Poke-Shiny");
   var back     = document.getElementById("Poke-Back");
   var gen      = document.getElementById("Poke-Gen");
+  var auto = document.getElementById("Enemy-Auto");
+  auto.checked = randomSpawns;
+  auto.addEventListener("change", function () {
+    randomSpawns = auto.checked;
+    try { localStorage.setItem(ENEMY_SPAWN_KEY, String(randomSpawns)); } catch (e) {}
+    scheduleEnemy();
+  });
+  document.getElementById("Enemy-Spawn").addEventListener("click", function () {
+    spawnRandomEnemy(false);
+  });
+  document.getElementById("Enemy-Goon").addEventListener("click", function () {
+    if (typeof spawnGoon === "function") spawnGoon(null, false);
+  });
 
   if (clearBtn) clearBtn.addEventListener("click", function () {
     board.querySelectorAll(".Sticker").forEach(function (s) { s.remove(); });
@@ -46,6 +68,7 @@ function initStickerTray() {
     document.getElementById("Sticker-Tray").scrollTop = 0;
   });
 
+  renderPokeGrid();
   loadPokedex(renderPokeGrid);
   updateStickerCount();
 }
@@ -75,24 +98,24 @@ function loadPokedex(done) {
 
 function spriteChain(id, isShiny, isBack) {
   var sub = (isBack ? "back/" : "") + (isShiny ? "shiny/" : "");
-  return [
-    ANIM_DIR + sub + id + ".gif",
-    STATIC_DIR + sub + id + ".png",
-    STATIC_DIR + (isShiny ? "shiny/" : "") + id + ".png"
-  ];
+  var sprites = id <= GENS[4].last ? [ANIM_DIR + sub + id + ".gif"] : [];
+  sprites.push(STATIC_DIR + sub + id + ".png");
+  if (isBack) sprites.push(STATIC_DIR + (isShiny ? "shiny/" : "") + id + ".png");
+  if (isShiny) sprites.push(STATIC_DIR + id + ".png");
+  return sprites;
 }
 
 function renderPokeGrid() {
   var tray   = document.getElementById("Sticker-Tray");
   var status = document.getElementById("Poke-Status");
-  if (!tray || !pokedex) return;
+  if (!tray) return;
   var q       = (document.getElementById("Poke-Search").value || "").trim().toLowerCase().replace(/^#/, "");
   var isShiny = document.getElementById("Poke-Shiny").checked;
   var isBack  = document.getElementById("Poke-Back").checked;
   var genSel  = document.getElementById("Poke-Gen");
   var onlyGen = genSel ? parseInt(genSel.value, 10) : 0;
 
-  var matches = pokedex.filter(function (p) {
+  var matches = (pokedex || []).filter(function (p) {
     if (onlyGen && genOf(p.id) !== onlyGen) return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(p.id).indexOf(q) === 0;
@@ -109,9 +132,10 @@ function renderPokeGrid() {
   });
 
   if (status) {
-    status.textContent = !matches.length ? "No Pokémon found."
-      : matches.length > limit ? "Showing " + limit + " of " + matches.length + " — pick a gen or search to narrow. Click to spawn."
-      : "Click to spawn. Drag anywhere. Hover × to remove.";
+    status.textContent = !pokedex ? "Loading Pokémon sprites…"
+      : !matches.length ? "No enemies found."
+      : matches.length > limit ? "Showing " + limit + " of " + matches.length + " Pokémon. Search or pick a generation."
+      : "Click an enemy to spawn it.";
   }
 }
 
@@ -130,7 +154,8 @@ function genHeader(g) {
 
 function pokeTile(p, isShiny, isBack) {
   var label = p.name ? p.name.replace(/-/g, " ") : "#" + p.id;
-  var div = document.createElement("div");
+  var div = document.createElement("button");
+  div.type = "button";
   div.className = "tray-item poke-item";
   div.title = "#" + p.id + " " + label;
 
@@ -148,22 +173,31 @@ function pokeTile(p, isShiny, isBack) {
 
   div.appendChild(num); div.appendChild(img); div.appendChild(lbl);
   div.addEventListener("click", function () {
-    spawnSticker(img.currentSrc || img.src, 35 + Math.random() * 30, 30 + Math.random() * 30, POKE_STICKER_W);
+    spawnEnemy({ name: label, id: p.id }, false, chain);
   });
   return div;
 }
 
-function spawnSticker(src, px, py, sizePx) {
+function spawnSticker(src, px, py, sizePx, name, temporary, fallback) {
   if (!board) board = document.getElementById("Sticker-Board");
   var el = document.createElement("div");
-  el.className = "Sticker";
+  el.className = "Sticker Enemy";
+  if (temporary) el.dataset.temporary = "true";
   el.style.cssText = "position:absolute;cursor:grab;user-select:none;touch-action:none;display:inline-block;pointer-events:auto;";
   el.style.left = (window.innerWidth  * px) / 100 + "px";
   el.style.top  = (window.innerHeight * py) / 100 + "px";
   el.dataset.px = px; el.dataset.py = py;
   var w = sizePx || 100; el.dataset.w = w;
   var img = document.createElement("img");
-  img.src = src; img.alt = "sticker"; img.draggable = false;
+  img.alt = name || "Enemy"; img.draggable = false;
+  if (fallback) {
+    el.enemyFallback = fallback;
+    var next = 0;
+    img.onerror = function () {
+      if (next < fallback.length) img.src = fallback[next++];
+    };
+  }
+  img.src = src;
   img.style.cssText = "width:" + w + "px;height:auto;display:block;border-radius:6px;pointer-events:none;user-select:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6));";
   var del = document.createElement("button");
   del.textContent = "×"; del.title = "Remove";
@@ -192,7 +226,56 @@ function spawnSticker(src, px, py, sizePx) {
     }
     document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
   });
-  board.appendChild(el); saveBoard(); updateStickerCount(); return el;
+  board.appendChild(el);
+  if (!temporary) saveBoard();
+  updateStickerCount();
+  return el;
+}
+
+function spawnEnemy(enemy, temporary, sources) {
+  var chain = sources || spriteChain(enemy.id, false, false);
+  var fallback = chain.slice(1);
+  var size = Math.min(POKE_STICKER_W, window.innerWidth * 0.24);
+  var px = 8 + Math.random() * Math.max(0, 84 - 100 * size / board.clientWidth);
+  var py = 12 + Math.random() * Math.max(0, 76 - 100 * size / board.clientHeight);
+  var el = spawnSticker(chain[0], px, py, size, enemy.name, temporary, fallback);
+  if (temporary) setTimeout(function () {
+    el.remove();
+    updateStickerCount();
+  }, RANDOM_ENEMY_LIFETIME);
+}
+
+function pickRandomEnemy() {
+  if (!randomEnemyDeck.length) {
+    randomEnemyDeck = Array.from({ length: DEX_FALLBACK_COUNT }, function (_, i) { return i + 1; });
+    for (var i = randomEnemyDeck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      [randomEnemyDeck[i], randomEnemyDeck[j]] = [randomEnemyDeck[j], randomEnemyDeck[i]];
+    }
+    var end = randomEnemyDeck.length - 1;
+    if (randomEnemyDeck[end] === lastRandomEnemy) {
+      [randomEnemyDeck[0], randomEnemyDeck[end]] = [randomEnemyDeck[end], randomEnemyDeck[0]];
+    }
+  }
+  var id = randomEnemyDeck.pop();
+  lastRandomEnemy = id;
+  var species = pokedex && pokedex.find(function (entry) { return entry.id === id; });
+  return { id: id, name: species && species.name ? species.name.replace(/-/g, " ") : "Pokémon #" + id };
+}
+
+function spawnRandomEnemy(temporary) {
+  if (temporary && board.querySelectorAll("[data-temporary]").length >= MAX_RANDOM_ENEMIES) return;
+  if (Math.random() < GOON_CHANCE && typeof spawnGoon === "function" && spawnGoon(null, temporary)) return;
+  spawnEnemy(pickRandomEnemy(), temporary);
+}
+
+function scheduleEnemy(delay) {
+  clearTimeout(enemyTimer);
+  if (!randomSpawns) return;
+  enemyTimer = setTimeout(function () {
+    if (!document.hidden) spawnRandomEnemy(true);
+    scheduleEnemy();
+  }, delay || 7000 + Math.random() * 10000);
 }
 
 function updateStickerCount() {
@@ -202,27 +285,39 @@ function updateStickerCount() {
 function saveBoard() {
   var data = [];
   if (board) board.querySelectorAll(".Sticker").forEach(function (s) {
+    if (s.dataset.temporary || s.onCharHit) return;
     var img = s.querySelector("img");
-    data.push({ src: img ? img.src : "", px: parseFloat(s.dataset.px) || 40, py: parseFloat(s.dataset.py) || 40, w: parseFloat(s.dataset.w) || 100 });
+    data.push({ src: img ? img.src : "", name: img ? img.alt : "", fallback: s.enemyFallback, px: parseFloat(s.dataset.px) || 40, py: parseFloat(s.dataset.py) || 40, w: parseFloat(s.dataset.w) || 100 });
   });
   try { localStorage.setItem(STICKER_KEY, JSON.stringify(data)); } catch (e) {}
 }
 function loadBoard() {
   try {
     var saved = JSON.parse(localStorage.getItem(STICKER_KEY) || "[]");
-    saved.forEach(function (s) { spawnSticker(s.src, s.px, s.py, s.w || 100); });
+    saved.forEach(function (s) {
+      if (s.name === "Rift Slime" || s.name === "Scrap Wasp") return;
+      var fallback = s.fallback && s.fallback.filter(function (src) { return !src.startsWith("data:image/png"); });
+      var src = s.fallback && s.src.startsWith("data:image/png") ? fallback.shift() : s.src;
+      if (src) spawnSticker(src, s.px, s.py, s.w || 100, s.name, false, fallback);
+    });
+    saveBoard();
   } catch (e) {}
 }
-function maybeEasterEgg() {
-  try {
-    var d = JSON.parse(localStorage.getItem(STICKER_KEY) || "[]");
-    if (d.length === 0) spawnSticker("Neoms~Universal-Fonts+Images/Stickers/Metal-Sonk.jpg", 70, 55, 110);
-  } catch (e) {}
+function placeStickers() {
+  if (!board) return;
+  board.querySelectorAll(".Sticker").forEach(function (s) {
+    var x = (window.innerWidth * (parseFloat(s.dataset.px) || 0)) / 100;
+    var y = (window.innerHeight * (parseFloat(s.dataset.py) || 0)) / 100;
+    s.style.left = Math.max(0, Math.min(window.innerWidth - s.offsetWidth, x)) + "px";
+    s.style.top = Math.max(0, Math.min(window.innerHeight - s.offsetHeight, y)) + "px";
+  });
 }
+window.addEventListener("resize", placeStickers);
 
 document.addEventListener("DOMContentLoaded", function () {
   board = document.getElementById("Sticker-Board");
   if (!board) return;
   loadBoard();
-  maybeEasterEgg();
+  try { randomSpawns = localStorage.getItem(ENEMY_SPAWN_KEY) === "true"; } catch (e) {}
+  scheduleEnemy(3500);
 });

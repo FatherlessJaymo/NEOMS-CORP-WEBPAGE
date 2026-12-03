@@ -13,7 +13,7 @@
                 options: [
                     { value: "auto", label: "AUTO", hint: "Mostly cruises, sometimes hunts" },
                     { value: "cruise", label: "CRUISE", hint: "Slow, graceful flights only" },
-                    { value: "hunt", label: "HUNT", hint: "Fast dashes, chases stickers" },
+                    { value: "hunt", label: "HUNT", hint: "Fast dashes, chases enemies" },
                     { value: "nap", label: "NAP", hint: "Sleeps until you pick another mode" }
                 ]
             }
@@ -24,8 +24,8 @@
             { key: "giratina.turn", label: "Look around" },
             { key: "giratina.sleep", label: "Nap when idle" },
             { key: "giratina.click", label: "Shadow Claw on click" },
-            { key: "giratina.hunt", label: "Attack stickers" },
-            { key: "giratina.slice", label: "Can slice stickers (deletes them)" },
+            { key: "giratina.hunt", label: "Attack enemies" },
+            { key: "giratina.slice", label: "Can defeat enemies with a slice" },
             { key: "giratina.special", label: "Special attacks on hunts" },
             { key: "giratina.distort", label: "Distortion World (warps the desktop)" }
         ],
@@ -33,6 +33,12 @@
             { label: "SHADOW FORCE", call: "giratinaSpecial('force')" },
             { label: "SPLIT", call: "giratinaSpecial('split')" },
             { label: "COMBO", call: "giratinaSpecial('combo')" },
+            { label: "DOUBLE SHADOW FORCE", call: "giratinaSpecial('double-force')" },
+            { label: "SHADOW BALL", call: "giratinaSpecial('ball')" },
+            { label: "OMINOUS WIND", call: "giratinaSpecial('wind')" },
+            { label: "DISTORTION FIELD", call: "giratinaSpecial('field')" },
+            { label: "MIRROR RIFT", call: "giratinaSpecial('mirror')" },
+            { label: "GRAVITY WELL", call: "giratinaSpecial('gravity')" },
             { label: "DISTORT", call: "giratinaDistort()" }
         ],
         actions: [
@@ -43,7 +49,7 @@
     });
 
     // Atlas rows (giratina-pmd.png); columns are directions D, DR, R, UR, U, UL, L, DL
-    var ROW = { move: 0, startled: 2, windup: 3, slash: 4, charge: 5, coil: 6, wings: 7, sleep: 8 };
+    var ROW = { move: 0, startled: 2, windup: 3, slash: 4, charge: 5, coil: 6, wings: 7, sleep: 8, dash: 10 };
     var DOWN = 0;
 
     var SHINY_ODDS = 16;
@@ -53,7 +59,7 @@
     var DBL_MS = 250;
     var FIRST_FLY = [4, 8];
     var FLY_DELAY = [8, 20];
-    var HUNT_MODE_DELAY = [4, 10];
+    var HUNT_MODE_DELAY = [1.5, 3.5];
     var IDLE_FRAME_MS = 450;
     // Flight modes: px per second, min/max seconds, easing for left/top, wingbeat ms, takeoff pose
     var MODES = {
@@ -81,7 +87,7 @@
     var SLEEP_AFTER_MS = 45000;
     var SLEEP_FRAME_MS = 900;
     var WAKE_CHANCE = 0.3;
-    var SPECIAL_CHANCE = { auto: 0.15, hunt: 0.3 }; // share of hunts that become a special attack
+    var SPECIAL_CHANCE = { auto: 0.15, hunt: 0.5 }; // share of hunts that become a special attack
     var DISTORT_CHANCE = 0.05; // per look-around tick
 
     var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -132,9 +138,13 @@
         sprite.style.setProperty("--col", dir);
     }
 
+    function moveRow() {
+        return flying && mode === MODES.hunt ? ROW.dash : ROW.move + moveFrame;
+    }
+
     function face(d) {
         dir = d;
-        if (!posing) draw(ROW.move + moveFrame);
+        if (!posing) draw(moveRow());
     }
 
     function dirFor(dx, dy) {
@@ -150,7 +160,7 @@
         }
         if (!posing) {
             moveFrame = 1 - moveFrame;
-            draw(ROW.move + moveFrame);
+            draw(moveRow());
         }
         setTimeout(animate, flying ? mode.frameMs : IDLE_FRAME_MS);
     }
@@ -161,11 +171,29 @@
     }
 
     
-    function anchorToLeftTop() {
-        link.style.left = link.offsetLeft + "px";
-        link.style.top = link.offsetTop + "px";
+    function placeAtHome(point) {
+        link.style.left = point.x + "px";
+        link.style.top = point.y + "px";
         link.style.right = "auto";
         link.style.bottom = "auto";
+    }
+
+    function homePoint() {
+        var b = bounds();
+        var clock = document.getElementById("taskbar-clock");
+        var area = link.parentElement.getBoundingClientRect();
+        var x = clock ? center(clock.getBoundingClientRect()).x - area.left - link.offsetWidth / 2 : b.w;
+        return { x: Math.max(0, Math.min(b.w, x)), y: Math.max(0, b.h - 8) };
+    }
+
+    function returnHome() {
+        if (busy || flying || !on()) return false;
+        var point = homePoint();
+        if (reduceMotion || !on("fly")) {
+            placeAtHome(point);
+            return false;
+        }
+        return fly(point.x, point.y, "cruise", true);
     }
 
     function bounds() {
@@ -176,7 +204,7 @@
         };
     }
 
-    function fly(tx, ty, modeName) {
+    function fly(tx, ty, modeName, returning) {
         if (flying || busy || !on()) return false;
         var m = MODES[modeName] || MODES.cruise;
         var b = bounds();
@@ -185,27 +213,32 @@
         var y = ty == null ? rand(30, b.h) : Math.max(0, Math.min(b.h, ty));
         var dx = x - x0, dy = y - y0;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 40) return false;
-        var secs = Math.max(m.time[0], Math.min(m.time[1], dist / m.speed));
+        if (dist < (returning ? 2 : 40)) return false;
+        var secs = returning ? Math.max(0.45, Math.min(3, dist / 240)) :
+            Math.max(m.time[0], Math.min(m.time[1], dist / m.speed));
 
         face(dirFor(dx, dy));
         pose([m.prep], function () {
-            if (on()) launch(x, y, secs, m);
+            if (on()) launch(x, y, secs, m, returning);
         });
         return true;
     }
 
-    function launch(x, y, secs, m) {
+    function launch(x, y, secs, m, returning) {
         flying = true;
         mode = m;
+        if (!posing) draw(moveRow());
         link.classList.add("flying");
         link.classList.toggle("hunting", m === MODES.hunt);
         link.style.transition = "left " + secs + "s " + m.ease[0] + ", top " + secs + "s " + m.ease[1];
         link.style.left = x + "px";
         link.style.top = y + "px";
 
-        flightTimer = setTimeout(land, secs * 1000);
-        watchStickers();
+        flightTimer = setTimeout(function () {
+            land();
+            if (returning) sleep();
+        }, secs * 1000);
+        if (!returning) watchStickers();
     }
 
     function land() {
@@ -219,6 +252,7 @@
 
     function sleep() {
         if (sleeping || busy || flying || !on()) return;
+        if (returnHome()) return;
         sleeping = busy = true;
         dir = DOWN;
         link.classList.add("sleeping");
@@ -322,7 +356,7 @@
     }
 
     function clawEffect(el, dx, dy, odds) {
-        CharStickers.hit(el, dx, dy, { odds: odds || CLAW_ODDS, slice: on("slice"), move: "Shadow Claw" });
+        CharStickers.hit(el, dx, dy, { odds: odds || CLAW_ODDS, slice: on("slice"), hunt: behavior() === "hunt", move: "Shadow Claw" });
     }
 
     function say(msg) {
@@ -414,6 +448,12 @@
         sprite: function () { return sprite; },
         isShiny: function () { return shiny; },
         isFree: function () { return !busy && !flying && !sleeping && on(); },
+        canDuel: function () { return !flying && (!busy || sleeping) && on(); },
+        lockForDuel: function () {
+            wake();
+            lock();
+            posing = true;
+        },
         dir: function () { return dir; },
         on: on,
         lock: lock,
@@ -465,8 +505,10 @@
             if (e.detail.key !== "giratina.show") return;
             if (!e.detail.on && flying) halt();
             link.hidden = !e.detail.on;
+            if (e.detail.on) placeAtHome(homePoint());
         });
         link.hidden = !on();
+        if (on()) placeAtHome(homePoint());
         link.addEventListener("dblclick", function (e) {
             e.preventDefault();
             clearTimeout(clickTimer);
@@ -474,18 +516,17 @@
         });
 
         if (!reduceMotion) {
-            anchorToLeftTop();
             animate();
             schedule(FIRST_TURN);
             scheduleFlight(FIRST_FLY);
             watchIdle();
 
-            window.addEventListener("resize", function () {
-                if (flying) return;
-                var b = bounds();
-                link.style.left = Math.min(link.offsetLeft, b.w) + "px";
-                link.style.top = Math.min(link.offsetTop, b.h) + "px";
-            });
         }
+        window.addEventListener("resize", function () {
+            if (!on() || flying) return;
+            if (sleeping) return placeAtHome(homePoint());
+            var b = bounds();
+            placeAtHome({ x: Math.min(b.w, link.offsetLeft), y: Math.min(b.h, link.offsetTop) });
+        });
     });
 })();

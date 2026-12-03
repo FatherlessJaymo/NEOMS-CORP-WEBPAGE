@@ -8,8 +8,9 @@
     var DASH_MS = 700;
     var DISTORT_MS = 3500;
     var SPECIAL_ODDS = { slice: 0.25, knock: 0.65 };
-    var COMBO_ODDS = { slice: 0.35, knock: 0.6 };
-    var PICK = [["force", 0.45], ["split", 0.35], ["combo", 0.2]];
+    var DOUBLE_FORCE_ODDS = { slice: 0.35, knock: 0.6 };
+    var PICK = [["force", 0.3], ["split", 0.2], ["double-force", 0.1], ["ball", 0.25], ["wind", 0.15]];
+    var WIND_RADIUS = 165;
     var DASH_EASE = "cubic-bezier(.6,-0.15,.25,1.1)";
 
     var api;
@@ -128,12 +129,17 @@
         });
     }
 
-    function xSlash(x, y) {
+    function effectAt(className, x, y) {
         var fx = document.createElement("div");
-        fx.className = "gira-xslash";
+        fx.className = className;
         fx.style.left = x + "px";
         fx.style.top = y + "px";
         area().appendChild(fx);
+        return fx;
+    }
+
+    function xSlash(x, y) {
+        var fx = effectAt("gira-xslash", x, y);
         setTimeout(function () { fx.remove(); }, 700);
     }
 
@@ -231,11 +237,11 @@
     }
 
     /* ---------- Shadow Force + split ---------- */
-    function combo(sticker) {
+    function doubleShadowForce(sticker) {
         var sp = api.sprite();
         var p1, pa, pb, c, sunk, tc, a, b;
         api.lock();
-        api.say("GIRATINA used SHADOW FORCE... from both sides!");
+        api.say("GIRATINA used DOUBLE SHADOW FORCE!");
         run([
             [function () {
                 var s = bodyCenter();
@@ -267,7 +273,7 @@
             }, api.SLASH_STEPS[0][1]],
             [function () {
                 xSlash(tc.x, tc.y);
-                hit(sticker, a, COMBO_ODDS);
+                hit(sticker, a, DOUBLE_FORCE_ODDS);
             }, 900],
             [function () { sink(c.sprite); }, 500],
             [function () {
@@ -278,6 +284,205 @@
                 api.unlock();
             }, 0]
         ]);
+    }
+
+    function shadowBall(enemy, done = api.unlock, cluster) {
+        var start = bodyCenter();
+        var target = cluster ? cluster.point : targetPoint(enemy);
+        var travelMs = Math.max(250, Math.min(700, Math.hypot(target.x - start.x, target.y - start.y)));
+        var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        api.lock();
+        api.face(api.dirFor(target.x - start.x, target.y - start.y));
+        api.pose([["charge", 450], ["wings", travelMs + 240]]);
+        api.say("GIRATINA used SHADOW BALL!");
+        run([
+            [function () {}, 450],
+            [function () {
+                if (!cluster && enemy && enemy.isConnected) target = targetPoint(enemy);
+                if (reduced) return;
+                var orb = effectAt("gira-shadow-ball", start.x, start.y);
+                orb.animate([
+                    { translate: "0 0" },
+                    { translate: (target.x - start.x) + "px " + (target.y - start.y) + "px" }
+                ], { duration: travelMs, easing: "ease-in", fill: "forwards" });
+                setTimeout(function () { orb.remove(); }, travelMs);
+            }, travelMs],
+            [function () {
+                var impact = effectAt("gira-shadow-impact", target.x, target.y);
+                setTimeout(function () { impact.remove(); }, 420);
+                var targets = cluster ? cluster.targets : [enemy];
+                var radius = cluster ? 75 : 55;
+                targets.forEach(function (el) {
+                    if (!el || !el.isConnected) return;
+                    var position = bodyCenter(el);
+                    if (Math.hypot(position.x - target.x, position.y - target.y) <= radius) hit(el, start, SPECIAL_ODDS);
+                });
+            }, 240],
+            [done, 0]
+        ]);
+    }
+
+    function ominousWind(enemy) {
+        var start = bodyCenter();
+        var target = targetPoint(enemy);
+        api.lock();
+        api.face(api.dirFor(target.x - start.x, target.y - start.y));
+        api.pose([["coil", 380], ["wings", 720]]);
+        api.say("GIRATINA used OMINOUS WIND!");
+        setTimeout(function () {
+            if (enemy && enemy.isConnected) target = bodyCenter(enemy);
+            var gust = effectAt("gira-ominous-wind", target.x, target.y);
+            gust.style.setProperty("--wind-diameter", WIND_RADIUS * 2 + "px");
+            setTimeout(function () { gust.remove(); }, 720);
+            var targets = api.stickers();
+            // A hunt may have already claimed its primary target.
+            if (enemy && enemy.isConnected && !targets.includes(enemy)) targets.push(enemy);
+            targets.forEach(function (nearby) {
+                var position = bodyCenter(nearby);
+                if (Math.hypot(position.x - target.x, position.y - target.y) <= WIND_RADIUS) {
+                    hit(nearby, nearby === enemy ? start : target, { slice: 0.15, knock: 0.7 });
+                }
+            });
+        }, 380);
+        setTimeout(api.unlock, 1100);
+    }
+
+    function distortionField(target, done = api.unlock) {
+        var radius = Math.min(145, area().clientWidth * 0.35, area().clientHeight * 0.35);
+        var start = bodyCenter();
+        var point = target && target.isConnected ? bodyCenter(target) : start;
+        var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        api.lock();
+        api.face(api.dirFor(point.x - start.x, point.y - start.y));
+        api.pose([["charge", 400], ["wings", DISTORT_MS]]);
+        api.say("GIRATINA opened a DISTORTION FIELD!");
+        setTimeout(function () {
+            if (target && target.isConnected) point = bodyCenter(target);
+            var field = effectAt("gira-distortion-field", point.x, point.y);
+            field.style.setProperty("--field-size", radius * 2 + "px");
+            var animations = [];
+            if (!reduced) {
+                var affected = area().querySelectorAll(".desk-icon, #Sticker-Board .Sticker");
+                affected.forEach(function (el) {
+                    var p = bodyCenter(el);
+                    var dx = point.x - p.x, dy = point.y - p.y;
+                    if (Math.hypot(dx, dy) > radius) return;
+                    var frames = el.classList.contains("Sticker") ? [
+                        { translate: "0 0" },
+                        { translate: (dx * 0.45) + "px " + (dy * 0.45) + "px", offset: 0.52 },
+                        { translate: "0 0" }
+                    ] : [
+                        { rotate: "0deg" }, { rotate: "-5deg" }, { rotate: "5deg" },
+                        { rotate: "-4deg" }, { rotate: "4deg" }, { rotate: "0deg" }
+                    ];
+                    animations.push(el.animate(frames, { duration: DISTORT_MS, easing: "ease-in-out" }));
+                });
+            }
+            setTimeout(function () {
+                animations.forEach(function (animation) { animation.cancel(); });
+                field.remove();
+                done();
+            }, DISTORT_MS);
+        }, 400);
+    }
+
+    function mirrorRift(enemy, done = api.unlock) {
+        var start = bodyCenter();
+        var point = targetPoint(enemy);
+        api.lock();
+        api.face(api.dirFor(point.x - start.x, point.y - start.y));
+        api.pose([["coil", 450], ["wings", 950]]);
+        api.say("GIRATINA opened a MIRROR RIFT!");
+        setTimeout(function () {
+            if (enemy && enemy.isConnected) point = targetPoint(enemy);
+            var patch = effectAt("gira-distortion-field gira-mirror-rift", point.x, point.y);
+            var side = point.x >= start.x ? 1 : -1;
+            var copy = clone(point.x + side * SIDE_GAP, point.y, api.dirFor(-side, 0));
+            var position = bodyCenter(copy);
+            copy.face(api.dirFor(point.x - position.x, point.y - position.y));
+            cloneSlash(copy);
+            setTimeout(function () {
+                xSlash(point.x, point.y);
+                if (enemy && enemy.isConnected) {
+                    var current = bodyCenter(enemy);
+                    if (Math.hypot(current.x - point.x, current.y - point.y) <= 90) hit(enemy, position, SPECIAL_ODDS);
+                }
+            }, api.SLASH_STEPS[0][1]);
+            setTimeout(function () {
+                copy.kill();
+                patch.remove();
+                done();
+            }, 950);
+        }, 450);
+    }
+
+    function gravityWell(enemy, followUp) {
+        var start = bodyCenter();
+        var point = targetPoint(enemy);
+        var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var pullMs = 850;
+        api.lock();
+        api.face(api.dirFor(point.x - start.x, point.y - start.y));
+        api.pose([["charge", 400], ["wings", pullMs + 450]]);
+        api.say("GIRATINA opened a GRAVITY WELL!");
+        setTimeout(function () {
+            if (enemy && enemy.isConnected) point = targetPoint(enemy);
+            var well = effectAt("gira-distortion-field gira-gravity-well", point.x, point.y);
+            well.style.setProperty("--field-size", WIND_RADIUS * 2 + "px");
+            var targets = api.stickers();
+            if (enemy && enemy.isConnected && !targets.includes(enemy)) targets.push(enemy);
+            var caught = api.on("hunt") ? targets.flatMap(function (el) {
+                var p = bodyCenter(el);
+                var dx = p.x - point.x, dy = p.y - point.y;
+                if (Math.hypot(dx, dy) > WIND_RADIUS) return [];
+                CharStickers.claim(el, pullMs + 750);
+                var x = -dx * 0.8, y = -dy * 0.8;
+                var pull = reduced ? null : el.animate([
+                    { translate: "0 0" }, { translate: x + "px " + y + "px" }
+                ], { duration: pullMs, easing: "ease-in", fill: "forwards" });
+                return [{ el: el, dx: dx, dy: dy, x: x, y: y, pull: pull }];
+            }) : [];
+            setTimeout(function () {
+                function finish() {
+                    caught.forEach(function (item) { if (item.pull) item.pull.cancel(); });
+                    well.remove();
+                    api.unlock();
+                }
+                if (followUp) {
+                    followUp({ point: point, targets: caught.map(function (item) { return item.el; }) }, finish);
+                    return;
+                }
+                well.classList.add("collapsing");
+                caught.forEach(function (item) {
+                    if (item.pull) item.pull.cancel();
+                    if (!item.el.isConnected || !api.on("hunt")) return;
+                    if (item.pull) {
+                        var el = item.el;
+                        el.style.transition = "none";
+                        el.style.left = (el.offsetLeft + item.x) + "px";
+                        el.style.top = (el.offsetTop + item.y) + "px";
+                        el.getBoundingClientRect();
+                    }
+                    CharStickers.knock(item.el, item.dx || (!item.dy ? 1 : 0), item.dy, "Gravity Well");
+                });
+                setTimeout(finish, 450);
+            }, pullMs);
+        }, 400);
+    }
+
+    function randomCombo(enemy) {
+        function nextTarget() {
+            return enemy && enemy.isConnected ? enemy : api.stickers()[0];
+        }
+        var pairs = [
+            function () {
+                gravityWell(enemy, function (cluster, done) { shadowBall(enemy, done, cluster); });
+            },
+            function () { distortionField(enemy, function () { ominousWind(nextTarget()); }); },
+            function () { distortionField(enemy, function () { mirrorRift(nextTarget()); }); },
+            function () { mirrorRift(enemy, function () { shadowBall(nextTarget()); }); }
+        ];
+        pairs[Math.floor(Math.random() * pairs.length)]();
     }
 
     /* ---------- Distortion World ---------- */
@@ -301,7 +506,10 @@
     }
 
     /* ---------- Entry points ---------- */
-    var MOVES = { force: shadowForce, split: splitStrike, combo: combo };
+    var MOVES = {
+        force: shadowForce, split: splitStrike, combo: randomCombo, "double-force": doubleShadowForce, ball: shadowBall,
+        wind: ominousWind, field: distortionField, mirror: mirrorRift, gravity: gravityWell
+    };
 
     function pick() {
         var r = Math.random(), acc = 0;

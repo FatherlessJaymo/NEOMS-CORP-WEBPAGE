@@ -40,6 +40,7 @@
     }
 
     function knock(el, dx, dy, move) {
+        if (el.onCharHit) return el.onCharHit("knock", dx, dy, move);
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
         var dist = rand(KNOCK_DIST[0], KNOCK_DIST[1]);
         var x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
@@ -62,7 +63,8 @@
         say((move || "The attack") + " knocked the sticker away!");
     }
 
-    function shake(el) {
+    function shake(el, move) {
+        if (el.onCharHit) return el.onCharHit("shake", 0, 0, move);
         var img = el.querySelector("img");
         if (el.animate) el.animate(
             [0, -8, 7, -6, 5, -3, 0].map(function (x) { return { transform: "translateX(" + x + "px)" }; }),
@@ -75,7 +77,8 @@
         say("It's not very effective...");
     }
 
-    function slice(el) {
+    function slice(el, dx, move) {
+        if (el.onCharHit) return el.onCharHit("slice", dx || 0, 0, move);
         var img = el.querySelector("img");
         if (!img) return;
         var r = img.getBoundingClientRect();
@@ -104,15 +107,21 @@
         say("It's super effective! The sticker was sliced in half!");
     }
 
-    // opts: { odds: {slice, knock}, slice: allowed?, move: "Shadow Claw" }
+    // opts: { odds: {slice, knock}, slice: allowed?, hunt: Hunt mode?, move: "Shadow Claw" }
     function hit(el, dx, dy, opts) {
         if (!el || !el.isConnected) return;
         opts = opts || {};
         var odds = opts.odds || DEFAULT_ODDS;
+        var defeat = odds.slice;
+        var strongHit = odds.slice + odds.knock;
+        if (opts.hunt && opts.slice !== false) {
+            defeat = Math.max(0.4, defeat + 0.25);
+            strongHit = Math.max(0.85, strongHit);
+        }
         var roll = Math.random();
-        if (roll < odds.slice && opts.slice !== false) slice(el);
-        else if (roll < odds.slice + odds.knock || roll < odds.slice) knock(el, dx, dy, opts.move);
-        else shake(el);
+        if (roll < defeat && opts.slice !== false) slice(el, dx, opts.move);
+        else if (roll < strongHit) knock(el, dx, dy, opts.move);
+        else shake(el, opts.move);
     }
 
     window.CharStickers = {

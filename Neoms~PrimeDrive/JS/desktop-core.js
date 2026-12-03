@@ -53,8 +53,8 @@ document.addEventListener("click", function (e) {
     });
 
   var win = e.target.closest(".win");
-  if (win) {
+  if (win && !e.target.closest(".win-btn")) {
     var id = win.id.replace("win-", "");
-    focusWin(id);
+    if (wins[id] && !wins[id].minimized) focusWin(id);
   }
 });

@@ -23,6 +23,51 @@
   border-bottom: 1px solid #1a4a8a;
 }
 
+.chars-duel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chars-duel label,
+.chars-duel select {
+  font: inherit;
+}
+
+.chars-duel label {
+  font-size: 8px;
+}
+
+.chars-duel select {
+  padding: 4px;
+  background: #0a1628;
+  color: inherit;
+}
+
+.chars-duel-status {
+  flex-basis: 100%;
+}
+
+.chars-duel-status:empty {
+  display: none;
+}
+
+#desktop .char-dueling {
+  z-index: 50;
+}
+
+.char-duel-clash {
+  position: absolute;
+  z-index: 51;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #d4f5ff;
+  border-radius: 50%;
+  box-shadow: 0 0 18px #62bfff, inset 0 0 12px #62bfff;
+  pointer-events: none;
+}
+
 .chars-picker .chars-game-tab {
   line-height: 1.5;
 }

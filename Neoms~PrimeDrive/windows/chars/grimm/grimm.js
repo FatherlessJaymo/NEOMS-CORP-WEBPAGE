@@ -13,7 +13,7 @@
                 options: [
                     { value: "auto", label: "AUTO", hint: "Teleports around, sometimes attacks" },
                     { value: "calm", label: "CALM", hint: "Teleports and dashes, never attacks" },
-                    { value: "hunt", label: "HUNT", hint: "Hunts stickers constantly" },
+                    { value: "hunt", label: "HUNT", hint: "Hunts enemies constantly" },
                     { value: "rest", label: "REST", hint: "Stays put and idles" }
                 ]
             }
@@ -23,10 +23,10 @@
             { key: "grimm.teleport", label: "Teleport around" },
             { key: "grimm.dash", label: "Dash across the screen" },
             { key: "grimm.click", label: "Bow on click" },
-            { key: "grimm.hunt", label: "Attack stickers" },
-            { key: "grimm.slice", label: "Can slice stickers (deletes them)" },
+            { key: "grimm.hunt", label: "Attack enemies" },
+            { key: "grimm.slice", label: "Can defeat enemies with a slice" },
             { key: "grimm.big", label: "Spikes & balloon (big attacks)" },
-            { key: "grimm.duel", label: "Duel Giratina" }
+            { key: "grimm.duel", label: "Automatically duel Giratina" }
         ],
         specials: [
             { label: "SLASH", call: "grimmAttack('slash')" },
@@ -34,7 +34,9 @@
             { label: "BATS", call: "grimmAttack('bats')" },
             { label: "SPIKES", call: "grimmAttack('spikes')" },
             { label: "BALLOON", call: "grimmAttack('balloon')" },
-            { label: "DUEL", call: "grimmDuel()" }
+            { label: "SPIRAL DIVE", call: "grimmAttack('dive')" },
+            { label: "CAPE SWOOP", call: "grimmAttack('swoop')" },
+            { label: "COMBO", call: "grimmAttack('combo')" }
         ],
         actions: [
             { label: "TELEPORT", fn: "grimmTeleport" },
@@ -45,8 +47,8 @@
 
     var ATLAS = window.GRIMM_ATLAS;
     var FIRST_MOVE = [5, 10];
-    var MOVE_DELAY = { auto: [9, 18], calm: [9, 18], hunt: [4, 9], rest: [20, 40] };
-    var ATTACK_CHANCE = { auto: 0.35, hunt: 0.9 };
+    var MOVE_DELAY = { auto: [9, 18], calm: [9, 18], hunt: [1.5, 3.5], rest: [20, 40] };
+    var AUTO_ATTACK_CHANCE = 0.35;
     var DASH_CHANCE = 0.3;
     var FLOURISH_CHANCE = 0.2;
     var DUEL_CHANCE = 0.06;
@@ -56,6 +58,7 @@
     var EDGE = 70;
     var ROAR_MS = 1400;
     var BOW_HOLD_MS = 500;
+    var TAUNT_MS = 1200;
 
     var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var root, body, sprite, anim, animTimer, clickTimer;
@@ -226,7 +229,12 @@
     }
 
     function flourish(name) {
-        name = name || (Math.random() < 0.5 ? "bow" : "roar");
+        name = name || ["bow", "roar", "taunt"][Math.floor(Math.random() * 3)];
+        if (name === "taunt") {
+            play("taunt");
+            setTimeout(unlock, TAUNT_MS);
+            return;
+        }
         if (name === "roar") {
             play("roar");
             setTimeout(unlock, ROAR_MS);
@@ -261,8 +269,9 @@
         if (document.hidden || busy || !on()) return;
         var m = mode();
         if (m === "rest") return;
+        if (m === "hunt" && on("hunt") && grimmAttack()) return;
         if (m !== "calm" && on("duel") && Math.random() < DUEL_CHANCE && typeof grimmDuel === "function" && grimmDuel()) return;
-        if (m !== "calm" && on("hunt") && Math.random() < (ATTACK_CHANCE[m] || 0) && typeof grimmAttack === "function" && grimmAttack()) return;
+        if (m === "auto" && on("hunt") && Math.random() < AUTO_ATTACK_CHANCE && grimmAttack()) return;
         var r = Math.random();
         if (r < FLOURISH_CHANCE) {
             lock();

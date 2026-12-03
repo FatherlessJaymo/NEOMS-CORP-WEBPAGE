@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/wallpaper/wallpaper.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/chars.css" />
     <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/storm/storm.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/chars/hela/hela.css" />
+    <link rel="stylesheet" href="Neoms~PrimeDrive/windows/sticker-hq/enemies/goon/goon.css" />
   </head>
   <body>
     <!-- ===== TOP LABEL BAR ===== -->
@@ -41,7 +43,7 @@
 
     <!-- ===== DESKTOP ===== -->
     <div id="desktop">
-      <!-- ===== STICKER BOARD ===== -->
+      <!-- ===== ENEMY BOARD ===== -->
       <div
         id="Sticker-Board"
         style="position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: visible"></div>
@@ -203,7 +205,7 @@
               height="16"
               alt=""
               onerror="this.style.display='none'" />
-            Sticker HQ
+            Enemy HQ
           </div>
           <div class="start-item" onclick="openWin('wallpaper');closeStart()">
             <img
@@ -241,7 +243,7 @@
       <div id="taskbar-clock"></div>
     </div>
 
-    <!-- ===== JS — load order matters =====
+    <!-- ===== JS — load order matters ===== -->
     <!-- 1) Data -->
     <script src="Neoms~PrimeDrive/windows/ranking/ranking-data.js"></script>
     <script src="Neoms~PrimeDrive/windows/art-gallery/art-gallery-data.js"></script>
@@ -285,6 +287,14 @@
     <script src="Neoms~PrimeDrive/windows/chars/storm/storm.js"></script>
     <script src="Neoms~PrimeDrive/windows/chars/storm/storm-attacks.js"></script>
     <script src="Neoms~PrimeDrive/windows/chars/storm/storm-weather.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/hela/hela-atlas.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/hela/hela-fx.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/hela/hela.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/hela/hela-attacks.js"></script>
+    <script src="Neoms~PrimeDrive/windows/chars/char-duels.js"></script>
+    <script src="Neoms~PrimeDrive/windows/sticker-hq/enemies/goon/goon-atlas.js"></script>
+    <script src="Neoms~PrimeDrive/windows/sticker-hq/enemies/goon/goon-fx.js"></script>
+    <script src="Neoms~PrimeDrive/windows/sticker-hq/enemies/goon/goon.js"></script>
   </body>
 </html>
 

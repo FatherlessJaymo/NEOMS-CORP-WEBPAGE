@@ -8,6 +8,7 @@
         "giratina.show": true,
         "grimm.show": false,
         "storm.show": false,
+        "hela.show": false,
         "jova.peek": false
     };
 
@@ -17,6 +18,7 @@
         GIRATINA: "Pokémon Mystery Dungeon",
         GRIMM: "Hollow Knight",
         STORM: "Marvel Cosmic Invasion",
+        HELA: "Marvel Cosmic Invasion",
         JOVA: "NEOMS"
     };
 
@@ -107,10 +109,10 @@
         var base = "Neoms~Universal-Fonts+Images/";
         if (char.name === "JOVA") return '<img src="' + base + 'Creator/Creator-icon.png" alt="">';
         if (char.name === "GIRATINA") return '<span class="giratina-sprite"></span>';
-        var atlas = char.name === "STORM" ? window.STORM_ATLAS : window.GRIMM_ATLAS;
+        var atlas = { STORM: window.STORM_ATLAS, HELA: window.HELA_ATLAS }[char.name] || window.GRIMM_ATLAS;
         if (!atlas) return "";
         var frame = atlas.frames[atlas.anims.idle.frames[0]];
-        var src = typeof atlas.src === "string" ? atlas.src : atlas.src.classic;
+        var src = typeof atlas.src === "string" ? atlas.src : atlas.src.classic || atlas.src.main;
         var scale = 84 / Math.max(frame[2], frame[3]);
         return '<span class="chars-portrait" style="background-image:url(\'' + src + '\');width:' +
             frame[2] + 'px;height:' + frame[3] + 'px;background-position:-' + frame[0] +
@@ -205,12 +207,19 @@
             var btns = char.actions.map(function (a) {
                 return '<button class="chars-btn" onclick="if (typeof ' + a.fn + " === 'function') " + a.fn + '()">' + a.label + "</button>";
             }).join("");
+            var opponents = CHARS.filter(function (other) { return other !== char && canCharDuel(other.name); }).map(function (other) {
+                return '<option value="' + other.name + '">' + other.name + '</option>';
+            }).join("");
             return (
                 '<div class="chars-detail chars-card" id="chars-detail-' + i + '" hidden>' +
                 '<button type="button" class="chars-back chars-btn" onclick="showCharSettings(this)">All chars</button>' +
                 '<div class="chars-head"><span>' + char.name + '</span><span class="chars-btns">' + btns + "</span></div>" +
                 (char.choices || []).map(choiceHtml).join("") +
                 (char.specials ? specialsHtml(char.specials) : "") +
+                (canCharDuel(char.name) ? '<form class="chars-duel chars-choice" onsubmit="startCharDuel(event, \'' + char.name + '\')">' +
+                '<label>Opponent <select name="opponent" required><option value="">Choose a char</option>' +
+                opponents + '</select></label><button class="chars-btn" type="submit">DUEL</button>' +
+                '<div class="chars-duel-status chars-hint" role="status"></div></form>' : "") +
                 (char.toggles.length > 2
                     ? '<details class="chars-more"><summary>SETTINGS</summary>' + rows + "</details>"
                     : rows) +

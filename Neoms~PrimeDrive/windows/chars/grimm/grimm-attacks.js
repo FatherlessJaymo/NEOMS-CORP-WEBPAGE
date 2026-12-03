@@ -3,7 +3,9 @@
 ============================================================ */
 (function () {
     var BODY_UP = 70; // feet anchor -> body centre
-    var PICK = [["slash", 0.3], ["uppercut", 0.25], ["bats", 0.3], ["spikes", 0.1], ["balloon", 0.05]];
+    var PICK = [["slash", 0.22], ["uppercut", 0.18], ["bats", 0.22], ["dive", 0.14], ["swoop", 0.14], ["spikes", 0.07], ["balloon", 0.03]];
+    var DIVE_MS = 320;
+    var SWOOP_MS = 600;
     var BIG = { spikes: true, balloon: true };
     var ODDS = { slice: 0.1, knock: 0.6 };
     var BIG_ODDS = { slice: 0.2, knock: 0.65 };
@@ -29,7 +31,7 @@
     function hit(el, from, move, odds) {
         if (!el || !el.isConnected || !G.on("hunt")) return;
         var s = target(el);
-        CharStickers.hit(el, s.x - from.x, s.y - from.y, { odds: odds || ODDS, slice: G.on("slice"), move: move });
+        CharStickers.hit(el, s.x - from.x, s.y - from.y, { odds: odds || ODDS, slice: G.on("slice"), hunt: G.mode() === "hunt", move: move });
     }
 
     function side() {
@@ -46,7 +48,7 @@
     }
 
     /* ---------- Air dash slash ---------- */
-    function slash(el) {
+    function slash(el, done = G.unlock) {
         var tc = target(el), s = side();
         var start = feet(tc.x + s * 190, tc.y - 50);
         var end = feet(tc.x - s * 170, tc.y + 30);
@@ -58,13 +60,13 @@
                 G.play("slash");
                 G.moveTo(end.x, end.y, 380, "cubic-bezier(.6,0,.4,1)");
                 setTimeout(function () { hit(el, { x: tc.x + s * 190, y: tc.y - 50 }, "Grimm's slash"); }, 190);
-                setTimeout(function () { G.play("recover", { done: G.unlock }); }, 400);
+                setTimeout(function () { G.play("recover", { done: done }); }, 400);
             } });
         });
     }
 
     /* ---------- Uppercut ---------- */
-    function uppercut(el) {
+    function uppercut(el, done = G.unlock) {
         var tc = target(el);
         var below = feet(tc.x, tc.y + 150);
         CharStickers.say("GRIMM used UPPERCUT!");
@@ -78,10 +80,45 @@
                 G.vanish(function () {
                     setTimeout(function () {
                         var b = G.bounds();
-                        G.appear(G.rand(b.x0, b.x1), G.rand(b.y0 + 40, b.y1), G.unlock);
+                        G.appear(G.rand(b.x0, b.x1), G.rand(b.y0 + 40, b.y1), done);
                     }, 400);
                 });
             }, 360);
+        });
+    }
+
+    /* ---------- Spiral dive ---------- */
+    function dive(el, done = G.unlock) {
+        var tc = target(el);
+        var above = feet(tc.x, tc.y - 260);
+        CharStickers.say("GRIMM used SPIRAL DIVE!");
+        G.teleport(above.x, above.y, function () {
+            G.play("drillstart", { done: function () {
+                G.play("drill");
+                var t = target(el && el.isConnected ? el : null);
+                var land = feet(t.x, t.y - 20);
+                G.moveTo(land.x, land.y, DIVE_MS, "ease-in");
+                setTimeout(function () {
+                    G.fx("burst", t.x, t.y);
+                    hit(el, { x: t.x, y: t.y - 260 }, "Grimm's spiral dive", BIG_ODDS);
+                    G.play("recover", { done: done });
+                }, DIVE_MS);
+            } });
+        });
+    }
+
+    /* ---------- Cape swoop ---------- */
+    function swoop(el, done = G.unlock) {
+        var tc = target(el), s = side();
+        var start = feet(tc.x + s * 300, tc.y + 10);
+        CharStickers.say("GRIMM used CAPE SWOOP!");
+        G.teleport(start.x, start.y, function () {
+            G.faceToward(tc.x);
+            G.dashFx();
+            G.play("swoop");
+            G.moveTo(tc.x - s * 260, start.y, SWOOP_MS, "cubic-bezier(.5,0,.5,1)");
+            setTimeout(function () { hit(el, { x: start.x, y: tc.y }, "Grimm's cape swoop"); }, SWOOP_MS / 2);
+            setTimeout(function () { G.play("slide", { done: done }); }, SWOOP_MS);
         });
     }
 
@@ -115,10 +152,36 @@
         return b;
     }
 
-    function bats(el) {
+    function trackingBat(from, point, enemy, arc) {
+        var face = point.x >= from.x ? 1 : -1;
+        var sprite = G.fx("bat", from.x, from.y, { loop: true, face: face });
+        sprite.classList.add("grimm-flame");
+        var start = performance.now();
+
+        function fly(now) {
+            if (!sprite.isConnected) return;
+            if (enemy && !enemy.isConnected) enemy = CharStickers.pick();
+            if (enemy) point = target(enemy);
+            var progress = Math.min(1, (now - start) / BAT_MS);
+            sprite.style.left = from.x + (point.x - from.x) * progress + "px";
+            sprite.style.top = from.y + (point.y - from.y) * progress + Math.sin(Math.PI * progress) * arc + "px";
+            if (progress < 1) {
+                requestAnimationFrame(fly);
+                return;
+            }
+            sprite.kill();
+            if (enemy) {
+                G.fx("burst", point.x, point.y);
+                hit(enemy, from, "Grimm's fire bat");
+            }
+        }
+
+        requestAnimationFrame(fly);
+    }
+
+    function bats(el, done = G.unlock) {
         var tc = target(el), s = side();
         var spot = feet(tc.x + s * 320, tc.y);
-        var hits = [];
         CharStickers.say("GRIMM used FIRE BATS!");
         G.teleport(spot.x, spot.y, function () {
             G.faceToward(tc.x);
@@ -128,11 +191,15 @@
                 var from = { x: p.x + f * 40, y: p.y - BODY_UP - 5 };
                 [0, 260, 520].forEach(function (delay, i) {
                     setTimeout(function () {
+                        if (el) {
+                            trackingBat(from, tc, el, (i - 1) * 44);
+                            return;
+                        }
                         var aim = { x: tc.x + (tc.x - from.x) * 1.2, y: tc.y + (i - 1) * 35 };
-                        bat(from, aim, BAT_MS * 1.6, function (st) { hit(st, from, "Grimm's fire bat"); }, hits);
+                        bat(from, aim, BAT_MS * 1.6, function (st) { hit(st, from, "Grimm's fire bat"); }, []);
                     }, delay);
                 });
-                setTimeout(G.unlock, 1500);
+                setTimeout(done, 520 + BAT_MS * (el ? 1 : 1.6) + 60);
             } });
         });
     }
@@ -142,10 +209,11 @@
         var tc = target(el), s = side();
         var b = G.bounds();
         var ground = G.el().parentElement.clientHeight;
+        var stilts = Math.random() < 0.5;
         CharStickers.say("GRIMM summoned PILLARS OF FLAME!");
         G.teleport(tc.x + s * 220, b.y1, function () {
             G.faceToward(tc.x);
-            G.play("capespike");
+            G.play(stilts ? "stilts" : "capespike");
             setTimeout(function () {
                 setStage(true);
                 var xs = [-2, -1, 0, 1, 2].map(function (k) { return tc.x + k * SPIKE_GAP; });
@@ -163,13 +231,16 @@
                         var cx = (r.left + r.right) / 2 - a.left;
                         var inColumn = xs.some(function (x) { return Math.abs(cx - x) < SPIKE_GAP * 0.7; });
                         if (inColumn && r.bottom - a.top > ground - reach) {
-                            CharStickers.hit(st, 0, -1, { odds: BIG_ODDS, slice: G.on("slice"), move: "The pillars" });
+                            CharStickers.hit(st, 0, -1, { odds: BIG_ODDS, slice: G.on("slice"), hunt: G.mode() === "hunt", move: "The pillars" });
                         }
                     });
                 }, 560);
                 setTimeout(function () {
                     setStage(false);
-                    G.play("capespike", { reverse: true, fps: 16, done: G.unlock });
+                    if (stilts) {
+                        G.play("mist");
+                        setTimeout(G.unlock, 500);
+                    } else G.play("capespike", { reverse: true, fps: 16, done: G.unlock });
                 }, 1100);
             }, CAPE_PLUNGE_MS);
         });
@@ -183,7 +254,9 @@
         CharStickers.say("GRIMM inflated into a SPIKED BALLOON!");
         G.teleport(c.x, c.y, function () {
             setStage(true);
-            G.play("balloon", { done: function () { G.play("balloonLoop"); } });
+            G.play("balloonstart", { done: function () {
+                G.play("balloon", { done: function () { G.play("balloonLoop"); } });
+            } });
             [500, 1300, 2100].forEach(function (delay, wave) {
                 setTimeout(function () {
                     var p = G.pos();
@@ -209,7 +282,21 @@
     }
 
     /* ---------- Entry ---------- */
-    var MOVES = { slash: slash, uppercut: uppercut, bats: bats, spikes: spikes, balloon: balloon };
+    var MOVES = { slash: slash, uppercut: uppercut, bats: bats, dive: dive, swoop: swoop, spikes: spikes, balloon: balloon, combo: combo };
+    var COMBOS = [[bats, slash], [slash, uppercut], [uppercut, bats], [swoop, dive], [dive, bats]];
+
+    function combo(enemy) {
+        var pair = COMBOS[Math.floor(Math.random() * COMBOS.length)];
+        pair[0](enemy, function () {
+            if (!G.on()) {
+                G.unlock();
+                return;
+            }
+            var next = enemy && enemy.isConnected ? enemy : CharStickers.pick();
+            CharStickers.claim(next, 6000);
+            pair[1](next);
+        });
+    }
 
     function pick() {
         var allowed = PICK.filter(function (p) { return !BIG[p[0]] || G.on("big"); });

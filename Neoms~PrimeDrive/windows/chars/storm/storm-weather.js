@@ -50,7 +50,7 @@
                     if (typeof stormFlash === "function") stormFlash();
                     if (st && R.on("hunt")) {
                         setTimeout(function () {
-                            CharStickers.hit(st, R.rand(-1, 1), -1, { odds: ODDS, slice: R.on("slice"), move: "The storm's lightning" });
+                            CharStickers.hit(st, R.rand(-1, 1), -1, { odds: ODDS, slice: R.on("slice"), hunt: R.mode() === "hunt", move: "The storm's lightning" });
                         }, 100);
                     }
                 }, 1400 + i * (STORM_MS - 1800) / STRIKES + R.rand(-250, 250));
@@ -58,7 +58,7 @@
 
             // finale: lightning crashes down on Storm herself, then the sky clears
             setTimeout(function () {
-                R.play("crash", { done: R.unlock });
+                R.play("crash", { done: function () { R.play("crashend", { done: R.unlock }); } });
                 var p = R.pos();
                 R.fx("bolt", p.x, p.y, { className: "storm-bolt" });
                 if (typeof stormFlash === "function") stormFlash();

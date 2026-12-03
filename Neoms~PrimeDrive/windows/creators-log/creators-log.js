@@ -456,13 +456,16 @@
                     if (typeof toast === "function") toast(on ? "CREATOR'S LOG: ADMIN ON" : "CREATOR'S LOG: ADMIN OFF");
                 }
             });
-            window.addEventListener(
+            document.addEventListener(
                 "scroll",
-                function () {
-                    if (isDropdownOpen()) openDropdown();
+                function (e) {
+                    if (isDropdownOpen() && !sortDrop.contains(e.target)) openDropdown();
                 },
-                { passive: true }
+                { passive: true, capture: true }
             );
+            document.addEventListener("pointerdown", function (e) {
+                if (sortWrap && !sortWrap.contains(e.target)) closeDropdown();
+            });
             window.addEventListener("resize", function () {
                 if (isDropdownOpen()) openDropdown();
             });

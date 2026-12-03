@@ -13,7 +13,7 @@
                 options: [
                     { value: "auto", label: "AUTO", hint: "Drifts around, sometimes attacks" },
                     { value: "calm", label: "CALM", hint: "Floats and flies, never attacks" },
-                    { value: "hunt", label: "HUNT", hint: "Hunts stickers constantly" },
+                    { value: "hunt", label: "HUNT", hint: "Hunts enemies constantly" },
                     { value: "rest", label: "REST", hint: "Hovers in place" }
                 ]
             },
@@ -32,8 +32,8 @@
             { key: "storm.show", label: "Show on desktop" },
             { key: "storm.fly", label: "Fly around" },
             { key: "storm.click", label: "Spin on click" },
-            { key: "storm.hunt", label: "Attack stickers" },
-            { key: "storm.slice", label: "Can slice stickers (deletes them)" },
+            { key: "storm.hunt", label: "Attack enemies" },
+            { key: "storm.slice", label: "Can defeat enemies with a slice" },
             { key: "storm.weather", label: "Storm event (darkens the desktop)" }
         ],
         specials: [
@@ -41,6 +41,12 @@
             { label: "BLAST", call: "stormAttack('blast')" },
             { label: "TORNADO", call: "stormAttack('tornado')" },
             { label: "GUST", call: "stormAttack('gust')" },
+            { label: "WIND SLASH", call: "stormAttack('slash')" },
+            { label: "WIND BLADES", call: "stormAttack('blades')" },
+            { label: "BALL LIGHTNING", call: "stormAttack('orb')" },
+            { label: "DIVE BOMB", call: "stormAttack('dive')" },
+            { label: "WIND BURST", call: "stormAttack('burst')" },
+            { label: "HURRICANE DASH", call: "stormAttack('dash')" },
             { label: "STORM", call: "stormWeather()" }
         ],
         actions: [
@@ -52,8 +58,8 @@
 
     var ATLAS = window.STORM_ATLAS, FX = window.STORM_FX;
     var FIRST_MOVE = [6, 12];
-    var MOVE_DELAY = { auto: [8, 16], calm: [8, 16], hunt: [4, 8], rest: [25, 45] };
-    var ATTACK_CHANCE = { auto: 0.35, hunt: 0.9 };
+    var MOVE_DELAY = { auto: [8, 16], calm: [8, 16], hunt: [1.5, 3.5], rest: [25, 45] };
+    var AUTO_ATTACK_CHANCE = 0.35;
     var WEATHER_CHANCE = 0.04;
     var FLY_CHANCE = 0.35;
     var DRIFT_SPEED = 70;
@@ -169,9 +175,11 @@
         if (dist < 20) return (done || unlock)();
         if (!fast) {
             var ms = Math.max(1200, dist / DRIFT_SPEED * 1000);
-            play("float");
+            play("walkstart", { done: function () { play("float"); } });
             moveTo(p.x, p.y, ms, "cubic-bezier(.37,0,.63,1)");
-            return setTimeout(done || unlock, ms);
+            return setTimeout(function () {
+                play("walkend", { done: done || unlock });
+            }, ms);
         }
         var fms = Math.max(350, dist / FLY_SPEED * 1000);
         play("flystart", { done: function () {
@@ -204,17 +212,26 @@
     function summon() {
         if (!root || busy) return false;
         lock();
-        var spot = randomSpot();
-        sprite.style.visibility = "hidden";
-        moveTo(spot.x, spot.y);
         var wasHidden = !on();
-        if (wasHidden) setChar("storm.show", true);
-        var beam = FX.anims.beamin;
-        fx("beamin", pos.x, pos.y, { done: unlock });
-        // Reveal Storm while the beam still surrounds her.
-        setTimeout(function () {
-            sprite.style.visibility = "";
-        }, (beam.frames.length - 5) * 1000 / beam.fps);
+        var out = FX.anims.beamout;
+        if (wasHidden) beamIn();
+        else {
+            fx("beamout", pos.x, pos.y);
+            setTimeout(function () { sprite.style.visibility = "hidden"; }, 5 * 1000 / out.fps);
+            setTimeout(beamIn, out.frames.length * 1000 / out.fps);
+        }
+        function beamIn() {
+            var spot = randomSpot();
+            sprite.style.visibility = "hidden";
+            moveTo(spot.x, spot.y);
+            if (wasHidden) setChar("storm.show", true);
+            var beam = FX.anims.beamin;
+            fx("beamin", pos.x, pos.y, { done: function () { play("intro", { done: unlock }); } });
+            // Reveal Storm while the beam still surrounds her.
+            setTimeout(function () {
+                sprite.style.visibility = "";
+            }, (beam.frames.length - 5) * 1000 / beam.fps);
+        }
         return true;
     }
     var doSpin = act(function () { spin(); });
@@ -224,8 +241,9 @@
         if (document.hidden || busy || !on()) return;
         var m = mode();
         if (m === "rest") return;
+        if (m === "hunt" && on("hunt") && stormAttack()) return;
         if (m !== "calm" && on("weather") && Math.random() < WEATHER_CHANCE && typeof stormWeather === "function" && stormWeather()) return;
-        if (m !== "calm" && on("hunt") && Math.random() < (ATTACK_CHANCE[m] || 0) && typeof stormAttack === "function" && stormAttack()) return;
+        if (m === "auto" && on("hunt") && Math.random() < AUTO_ATTACK_CHANCE && stormAttack()) return;
         if (!on("fly")) return;
         var r = Math.random();
         lock();
@@ -322,7 +340,13 @@
         });
         bindCharSettingsMenu(sprite, "STORM");
         document.addEventListener("charsettings", function (e) {
-            if (e.detail.key === "storm.show") root.hidden = !e.detail.on;
+            if (e.detail.key === "storm.show") {
+                root.hidden = !e.detail.on;
+                if (e.detail.on && !busy) {
+                    lock();
+                    play("intro", { done: unlock });
+                }
+            }
             if (e.detail.key === "storm.outfit") applyOutfit();
         });
         window.addEventListener("resize", function () {
